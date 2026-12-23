@@ -55,18 +55,20 @@ def run_batch(tool, sdk_root, args, timeout=1800, input_text=None):
     if not tool.is_file():
         raise RuntimeError(f"Android SDK tool not found: {tool}")
     if tool.suffix.lower() in (".bat", ".cmd"):
-        # cmd.exe /c treats a quoted first token specially. Use the documented
-        # /s /c form with an outer quote pair so paths containing spaces are safe.
-        argv = [str(tool), f"--sdk_root={sdk_root}", *map(str, args)]
-        command = '"' + subprocess.list2cmdline(argv) + '"'
+        # Start the batch file through CALL. Avoid wrapping the whole command
+        # in extra quotes: cmd.exe /s /c can pass doubled quotes to sdkmanager.
+        argv = ["call", str(tool), f"--sdk_root={sdk_root}", *map(str, args)]
+        command = subprocess.list2cmdline(argv)
         env = os.environ.copy()
         env["ANDROID_HOME"] = str(sdk_root)
         env["ANDROID_SDK_ROOT"] = str(sdk_root)
         env["PYTHONUTF8"] = "1"
+        env["JAVA_TOOL_OPTIONS"] = (env.get("JAVA_TOOL_OPTIONS", "") + " -Dfile.encoding=UTF-8").strip()
+        env["PATH"] = str(tool.parent) + os.pathsep + env.get("PATH", "")
         java_home = env.get("JAVA_HOME", "")
         if java_home:
-            env["PATH"] = str(Path(java_home) / "bin") + os.pathsep + env.get("PATH", "")
-        return subprocess.run(["cmd.exe", "/d", "/s", "/c", command], cwd=str(tool.parent),
+            env["PATH"] = str(Path(java_home) / "bin") + os.pathsep + env["PATH"]
+        return subprocess.run(["cmd.exe", "/d", "/c", command], cwd=str(tool.parent),
                               capture_output=True, text=True, encoding="utf-8",
                               errors="replace", timeout=timeout, env=env, input=input_text)
     return subprocess.run([str(tool), f"--sdk_root={sdk_root}", *map(str, args)],
@@ -114,7 +116,7 @@ class Nexora:
         top = tk.Frame(self.root, bg=BG); top.pack(fill="x", padx=28, pady=22)
         tk.Label(top, text="NEXORA", fg=WHITE, bg=BG, font=("Segoe UI", 26, "bold")).pack(side="left")
         tk.Label(top, text="BEDROCK • PC EDITION", fg=BLUE, bg=BG, font=("Segoe UI", 10, "bold")).pack(side="left", padx=18)
-        tk.Label(top, text="0.3.1", fg=MUTED, bg=BG).pack(side="right")
+        tk.Label(top, text="0.3.2", fg=MUTED, bg=BG).pack(side="right")
         panel = tk.Frame(self.root, bg=PANEL, highlightbackground="#29435D", highlightthickness=1)
         panel.pack(fill="x", padx=28, pady=8)
         tk.Label(panel, text="ТВОЯ BEDROCK. ТВОЙ ЗАПУСК.", fg=WHITE, bg=PANEL,
@@ -142,7 +144,7 @@ class Nexora:
         self.log = tk.Text(self.root, height=7, bg="#091522", fg=MUTED, insertbackground=WHITE,
                            relief="flat", font=("Consolas", 9), wrap="word")
         self.log.pack(fill="both", expand=True, padx=28, pady=(4, 20))
-        self.write_log("NEXORA 0.3.1 готова. Настройки сохраняются автоматически.")
+        self.write_log("NEXORA 0.3.2 готова. Настройки сохраняются автоматически.")
 
     def button(self, parent, label, command, bg="#1A3048", fg=WHITE):
         button = tk.Button(parent, text=label, command=command, bg=bg, fg=fg, relief="flat",
@@ -184,7 +186,7 @@ class Nexora:
 
     def download_file(self, url, target):
         target = Path(target); target.parent.mkdir(parents=True, exist_ok=True)
-        req = urllib.request.Request(url, headers={"User-Agent": "NEXORA-BEDROCK-PC/0.3.1"})
+        req = urllib.request.Request(url, headers={"User-Agent": "NEXORA-BEDROCK-PC/0.3.2"})
         with urllib.request.urlopen(req, timeout=60) as response, target.open("wb") as out:
             shutil.copyfileobj(response, out)
 
@@ -246,9 +248,14 @@ class Nexora:
             os.environ["ANDROID_HOME"] = str(self.sdk_root)
             os.environ["ANDROID_SDK_ROOT"] = str(self.sdk_root)
             # sdkmanager.bat is invoked through cmd.exe with one correctly quoted command line.
-            licenses = run_batch(sdkmanager, self.sdk_root, ["--licenses"], timeout=900, input_text="y\n" * 50)
+            self.write_log("Принимаем лицензии Android SDK…")
+            licenses = run_batch(sdkmanager, self.sdk_root, ["--licenses"], timeout=900, input_text="y\n" * 100)
+            license_output = (licenses.stdout or "") + "\n" + (licenses.stderr or "")
+            self.root.after(0, lambda out=license_output[-1800:]: self.write_log(out))
             if licenses.returncode:
-                raise RuntimeError("Не удалось принять лицензии Android SDK:\n" + (licenses.stderr or licenses.stdout)[-2500:])
+                raise RuntimeError("Android SDK не принял лицензии (код " + str(licenses.returncode) + "):\n" + license_output[-2500:])
+            if "licenses not accepted" in license_output.lower() and "all sdk package licenses accepted" not in license_output.lower():
+                raise RuntimeError("SDK завершил проверку, но не подтвердил принятие лицензий.\n" + license_output[-2500:])
             result = run_batch(sdkmanager, self.sdk_root, ["--install", *SDK_PACKAGES], timeout=3600)
             if result.returncode:
                 raise RuntimeError("Установка Android SDK завершилась ошибкой:\n" + (result.stderr or result.stdout)[-3000:])

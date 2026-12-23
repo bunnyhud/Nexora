@@ -48,7 +48,7 @@ def find_adb():
     where = shutil.which("adb") or shutil.which("HD-Adb")
     return Path(where) if where else None
 
-def run_batch(tool, sdk_root, args, timeout=1800):
+def run_batch(tool, sdk_root, args, timeout=1800, input_text=None):
     """Run a Windows .bat/.cmd safely through cmd.exe; never double-quote the path."""
     tool = Path(tool).resolve()
     sdk_root = Path(sdk_root).resolve()
@@ -64,10 +64,10 @@ def run_batch(tool, sdk_root, args, timeout=1800):
         env["PYTHONUTF8"] = "1"
         return subprocess.run(["cmd.exe", "/d", "/c", command], cwd=str(tool.parent),
                               capture_output=True, text=True, encoding="utf-8",
-                              errors="replace", timeout=timeout, env=env)
+                              errors="replace", timeout=timeout, env=env, input=input_text)
     return subprocess.run([str(tool), f"--sdk_root={sdk_root}", *map(str, args)],
                           capture_output=True, text=True, encoding="utf-8",
-                          errors="replace", timeout=timeout)
+                          errors="replace", timeout=timeout, input=input_text)
 
 def java_executable():
     candidates = []
@@ -184,6 +184,27 @@ class Nexora:
         with urllib.request.urlopen(req, timeout=60) as response, target.open("wb") as out:
             shutil.copyfileobj(response, out)
 
+    def ensure_java(self):
+        java = java_executable()
+        if java:
+            os.environ["JAVA_HOME"] = str(java.parent.parent)
+            return java
+        self.write_log("Загружаем Java Runtime 17…")
+        archive = DATA / "nexora-java17.zip"
+        self.download_file("https://api.adoptium.net/v3/binary/latest/17/ga/windows/x64/jre/hotspot/normal/eclipse", archive)
+        target = DATA / "java-runtime"
+        if target.exists():
+            shutil.rmtree(target)
+        target.mkdir(parents=True, exist_ok=True)
+        with zipfile.ZipFile(archive) as zf:
+            zf.extractall(target)
+        archive.unlink(missing_ok=True)
+        java = next(target.rglob("java.exe"), None)
+        if not java:
+            raise RuntimeError("Java Runtime скачан, но java.exe не найден.")
+        os.environ["JAVA_HOME"] = str(java.parent.parent)
+        return java
+
     def bootstrap_android_tools(self):
         self.sdk_root.mkdir(parents=True, exist_ok=True)
         tools = find_sdk_tool(self.sdk_root, "sdkmanager")
@@ -216,14 +237,12 @@ class Nexora:
         try:
             self.set_status("ГОТОВИМ ANDROID-СРЕДУ…")
             sdkmanager = self.bootstrap_android_tools()
-            java = java_executable()
-            if not java:
-                raise RuntimeError("Не найден Java Runtime. Установи Android Studio (в комплекте есть Java) и повтори настройку.")
+            java = self.ensure_java()
             os.environ["JAVA_HOME"] = str(java.parent.parent)
             os.environ["ANDROID_HOME"] = str(self.sdk_root)
             os.environ["ANDROID_SDK_ROOT"] = str(self.sdk_root)
             # sdkmanager.bat is invoked through cmd.exe with one correctly quoted command line.
-            licenses = run_batch(sdkmanager, self.sdk_root, ["--licenses"], timeout=900)
+            licenses = run_batch(sdkmanager, self.sdk_root, ["--licenses"], timeout=900, input_text="y\n" * 50)
             if licenses.returncode:
                 raise RuntimeError("Не удалось принять лицензии Android SDK:\n" + (licenses.stderr or licenses.stdout)[-2500:])
             result = run_batch(sdkmanager, self.sdk_root, ["--install", *SDK_PACKAGES], timeout=3600)

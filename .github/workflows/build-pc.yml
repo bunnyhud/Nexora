@@ -23,3 +23,5 @@ jobs:
           name: NEXORA-BEDROCK-PC-0.3.1-test
           path: dist/NEXORA-BEDROCK-PC.exe
           if-no-files-found: error
+
+# Rebuild from the latest reconstructed source.

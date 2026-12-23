@@ -141,9 +141,11 @@ class Nexora:
         self.write_log("NEXORA 0.3.1 готова. Настройки сохраняются автоматически.")
 
     def button(self, parent, label, command, bg="#1A3048", fg=WHITE):
-        tk.Button(parent, text=label, command=command, bg=bg, fg=fg, relief="flat",
-                  activebackground=BLUE, activeforeground="#071321",
-                  font=("Segoe UI", 10, "bold"), padx=15, pady=12, cursor="hand2").pack(side="left", padx=4)
+        button = tk.Button(parent, text=label, command=command, bg=bg, fg=fg, relief="flat",
+                           activebackground=BLUE, activeforeground="#071321",
+                           font=("Segoe UI", 10, "bold"), padx=15, pady=12, cursor="hand2")
+        button.pack(side="left", padx=4)
+        return button
 
     def card(self, parent, title, description, label, command):
         box = tk.Frame(parent, bg=PANEL, highlightbackground="#29435D", highlightthickness=1)
@@ -217,8 +219,9 @@ class Nexora:
             java = java_executable()
             if not java:
                 raise RuntimeError("Не найден Java Runtime. Установи Android Studio (в комплекте есть Java) и повтори настройку.")
-            env = os.environ.copy(); env["JAVA_HOME"] = str(java.parent.parent)
-            env["ANDROID_HOME"] = str(self.sdk_root); env["ANDROID_SDK_ROOT"] = str(self.sdk_root)
+            os.environ["JAVA_HOME"] = str(java.parent.parent)
+            os.environ["ANDROID_HOME"] = str(self.sdk_root)
+            os.environ["ANDROID_SDK_ROOT"] = str(self.sdk_root)
             # sdkmanager.bat is invoked through cmd.exe with one correctly quoted command line.
             licenses = run_batch(sdkmanager, self.sdk_root, ["--licenses"], timeout=900)
             if licenses.returncode:
@@ -233,9 +236,11 @@ class Nexora:
             self.adb = adb; self.save_settings()
             avds = subprocess.run([str(emulator), "-list-avds"], capture_output=True, text=True, encoding="utf-8", errors="replace")
             if AVD_NAME not in avds.stdout.splitlines():
-                create = subprocess.run([str(self.sdk_root / "cmdline-tools" / "latest" / "bin" / "avdmanager.bat"),
-                    "create", "avd", "-n", AVD_NAME, "-k", SYSTEM_IMAGE, "-d", "pixel_6"],
-                    input="no\n", capture_output=True, text=True, encoding="utf-8", errors="replace")
+                avdmanager = find_sdk_tool(self.sdk_root, "avdmanager")
+                if not avdmanager:
+                    raise RuntimeError("Не найден avdmanager в Android SDK.")
+                create = run_batch(avdmanager, self.sdk_root,
+                    ["create", "avd", "-n", AVD_NAME, "-k", SYSTEM_IMAGE, "-d", "pixel_6"], timeout=300)
                 if create.returncode: raise RuntimeError("Не удалось создать виртуальное устройство:\n" + create.stderr[-2000:])
             subprocess.Popen([str(emulator), "-avd", AVD_NAME, "-gpu", "auto"],
                              creationflags=getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0))

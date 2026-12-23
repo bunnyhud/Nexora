@@ -1,9 +1,50 @@
 name: NEXORA BEDROCK PC 0.3.2
 on:
   push:
-    branches: [fix/0.3.2-sdk-launch]
+    branches: [fix/0.3.1-sdk-launch, fix/0.3.2-sdk-launch]
   workflow_dispatch:
 jobs:
+  sdk-smoke-test:
+    runs-on: windows-latest
+    steps:
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Download Android command-line tools
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $sdk = Join-Path $env:RUNNER_TEMP "android-sdk"
+          $tools = Join-Path $sdk "cmdline-tools"
+          New-Item -ItemType Directory -Force -Path $tools | Out-Null
+          $zip = Join-Path $env:RUNNER_TEMP "commandlinetools.zip"
+          Invoke-WebRequest "https://dl.google.com/android/repository/commandlinetools-win-13114758_latest.zip" -OutFile $zip
+          Expand-Archive -Path $zip -DestinationPath $tools -Force
+          New-Item -ItemType Directory -Force -Path (Join-Path $tools "latest") | Out-Null
+          Get-ChildItem (Join-Path $tools "cmdline-tools") | Move-Item -Destination (Join-Path $tools "latest")
+          Remove-Item (Join-Path $tools "cmdline-tools") -Recurse -Force
+          "ANDROID_HOME=$sdk" | Out-File -FilePath $env:GITHUB_ENV -Append
+          "$tools\latest\bin" | Out-File -FilePath $env:GITHUB_PATH -Append
+          "$sdk\platform-tools" | Out-File -FilePath $env:GITHUB_PATH -Append
+      - name: Accept Android SDK licenses
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $sdkmanager = Join-Path $env:ANDROID_HOME "cmdline-tools\latest\bin\sdkmanager.bat"
+          $answers = (1..100 | ForEach-Object { "y" }) -join "`n"
+          $answers | & $sdkmanager "--sdk_root=$env:ANDROID_HOME" --licenses
+          if ($LASTEXITCODE -ne 0) { throw "sdkmanager --licenses failed with exit code $LASTEXITCODE" }
+      - name: Install Android SDK packages
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $sdkmanager = Join-Path $env:ANDROID_HOME "cmdline-tools\latest\bin\sdkmanager.bat"
+          $answers = (1..100 | ForEach-Object { "y" }) -join "`n"
+          $answers | & $sdkmanager "--sdk_root=$env:ANDROID_HOME" "platform-tools" "platforms;android-35"
+          if ($LASTEXITCODE -ne 0) { throw "SDK package installation failed with exit code $LASTEXITCODE" }
+          & (Join-Path $env:ANDROID_HOME "platform-tools\adb.exe") version
   build:
     runs-on: windows-latest
     steps:
@@ -23,5 +64,3 @@ jobs:
           name: NEXORA-BEDROCK-PC-0.3.2-test
           path: dist/NEXORA-BEDROCK-PC.exe
           if-no-files-found: error
-
-# Rebuild from the latest reconstructed source.

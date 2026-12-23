@@ -55,14 +55,18 @@ def run_batch(tool, sdk_root, args, timeout=1800, input_text=None):
     if not tool.is_file():
         raise RuntimeError(f"Android SDK tool not found: {tool}")
     if tool.suffix.lower() in (".bat", ".cmd"):
-        quoted_args = " ".join(subprocess.list2cmdline([str(a)]) for a in args)
-        command = f'call "{tool}" --sdk_root="{sdk_root}" {quoted_args}'.strip()
+        # cmd.exe /c treats a quoted first token specially. Use the documented
+        # /s /c form with an outer quote pair so paths containing spaces are safe.
+        argv = [str(tool), f"--sdk_root={sdk_root}", *map(str, args)]
+        command = '"' + subprocess.list2cmdline(argv) + '"'
         env = os.environ.copy()
-        env["JAVA_HOME"] = str(env.get("JAVA_HOME", ""))
         env["ANDROID_HOME"] = str(sdk_root)
         env["ANDROID_SDK_ROOT"] = str(sdk_root)
         env["PYTHONUTF8"] = "1"
-        return subprocess.run(["cmd.exe", "/d", "/c", command], cwd=str(tool.parent),
+        java_home = env.get("JAVA_HOME", "")
+        if java_home:
+            env["PATH"] = str(Path(java_home) / "bin") + os.pathsep + env.get("PATH", "")
+        return subprocess.run(["cmd.exe", "/d", "/s", "/c", command], cwd=str(tool.parent),
                               capture_output=True, text=True, encoding="utf-8",
                               errors="replace", timeout=timeout, env=env, input=input_text)
     return subprocess.run([str(tool), f"--sdk_root={sdk_root}", *map(str, args)],

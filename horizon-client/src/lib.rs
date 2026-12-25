@@ -79,7 +79,9 @@ struct Menu {
     toggle_blur: WidgetId,
     search: WidgetId,
     done: WidgetId,
+    profile_toggle: WidgetId,
     page: usize,
+    local_profile: bool,
     brand: bool,
     fps: bool,
     blur: bool,
@@ -100,8 +102,9 @@ impl Menu {
         let toggle_blur = widgets.add_button(Button::new([x + 12.0, y + 142.0, w - 24.0, 24.0], Text::literal("Toggle glass highlight")));
         let search = widgets.add_text_field(TextField::new([x + 12.0, y + 176.0, w - 24.0, 22.0], 48));
         if let Some(field) = widgets.text_field_mut(search) { field.suggestion = Some("Search visual modules...".to_owned()); }
+        let profile_toggle = widgets.add_button(Button::new([x + w - 104.0, y + 8.0, 92.0, 22.0], Text::literal("Switch profile")));
         let done = widgets.add_button(Button::new([x + w - 88.0, y + 214.0, 76.0, 24.0], Text::literal("Close")));
-        Self { widgets, visual, hud, render, settings, toggle_brand, toggle_fps, toggle_blur, search, done, page: 0, brand: true, fps: true, blur: true }
+        Self { widgets, visual, hud, render, settings, toggle_brand, toggle_fps, toggle_blur, search, done, profile_toggle, page: 0, local_profile: true, brand: true, fps: true, blur: true }
     }
 }
 
@@ -128,6 +131,7 @@ impl Nexora {
             else if id == menu.toggle_brand { menu.brand = !menu.brand; }
             else if id == menu.toggle_fps { menu.fps = !menu.fps; }
             else if id == menu.toggle_blur { menu.blur = !menu.blur; }
+            else if id == menu.profile_toggle { menu.local_profile = !menu.local_profile; }
             else if id == menu.done { self.close.store(true, Ordering::Relaxed); }
         }
         if outcome.handled() { Flow::Cancel } else { Flow::Continue }
@@ -205,6 +209,8 @@ impl Hooks for Nexora {
         draw.fill_gradient(panel, 0xF51A142B, 0xF50C0A14);
         draw.fill([panel_x, panel_y, panel_w, 2.0], EDGE);
         draw.text("NEXORA CLIENT", [panel_x + 12.0, panel_y + 12.0], WHITE, true);
+        let profile_name = if menu.local_profile { "PROFILE: LOCAL" } else { "PROFILE: MULTI" };
+        draw.text(profile_name, [panel_x + 14.0, panel_y + 232.0], MUTED, false);
         let subtitle = match menu.page {
             0 => "Visual modules",
             1 => "HUD configuration",
@@ -236,7 +242,11 @@ impl Hooks for Nexora {
                 draw.text(if menu.fps { "FPS: ON" } else { "FPS: OFF" }, [panel_x + 14.0, panel_y + 117.0], WHITE, false);
             }
             2 => draw.text(if menu.blur { "Glass blur: ON" } else { "Glass blur: OFF" }, [panel_x + 14.0, panel_y + 92.0], WHITE, false),
-            _ => draw.text("Open with Right Shift • Close below", [panel_x + 14.0, panel_y + 92.0], MUTED, false),
+            _ => {
+                draw.text("Select a profile with the top-right button.", [panel_x + 14.0, panel_y + 92.0], MUTED, false);
+                draw.text(if menu.local_profile { "Local: singleplayer / LAN practice" } else { "Multiplayer: compatible HUD / visuals" }, [panel_x + 14.0, panel_y + 112.0], WHITE, false);
+                draw.text("Profiles are session-only in this prototype.", [panel_x + 14.0, panel_y + 136.0], MUTED, false);
+            },
         }
         let _ = menu.widgets.draw(draw, host, event.screen.mouse);
     }

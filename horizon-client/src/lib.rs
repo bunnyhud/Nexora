@@ -102,7 +102,7 @@ impl Menu {
         let toggle_brand = widgets.add_button(Button::new([x + 12.0, y + 82.0, w - 24.0, 24.0], Text::literal("Toggle NEXORA label")));
         let toggle_fps = widgets.add_button(Button::new([x + 12.0, y + 112.0, w - 24.0, 24.0], Text::literal("Toggle FPS counter")));
         let toggle_blur = widgets.add_button(Button::new([x + 12.0, y + 142.0, w - 24.0, 24.0], Text::literal("Toggle glass highlight")));
-        let cycle_corner = widgets.add_button(Button::new([x + 12.0, y + 172.0, w - 24.0, 24.0], Text::literal("Move HUD to next corner")));
+        let cycle_corner = widgets.add_button(Button::new([x + 12.0, y + 214.0, 100.0, 24.0], Text::literal("Move HUD to next corner")));
         let search = widgets.add_text_field(TextField::new([x + 12.0, y + 176.0, w - 24.0, 22.0], 48));
         if let Some(field) = widgets.text_field_mut(search) { field.suggestion = Some("Search visual modules...".to_owned()); }
         let profile_toggle = widgets.add_button(Button::new([x + w - 104.0, y + 8.0, 92.0, 22.0], Text::literal("Switch profile")));

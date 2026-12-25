@@ -17,10 +17,10 @@ jobs:
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
       - name: Install Horizon mod tool
-        env:
-          CARGO_NET_GIT_FETCH_WITH_CLI: true
-          CARGO_HTTP_MULTIPLEXING: false
-        run: timeout 15m cargo install --locked --verbose --git https://github.com/horizon-rust/horizon cargo-horizon-mod
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-horizon-mod
+          fallback: cargo-binstall
       - name: Build .hmod
         working-directory: horizon-client
         run: cargo horizon-mod build --wasm

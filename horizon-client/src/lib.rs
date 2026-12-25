@@ -15,6 +15,17 @@ const PANEL: u32 = 0xE8171428;
 const EDGE: u32 = 0xFF956BFF;
 const WHITE: u32 = 0xFFF7F2FF;
 const MUTED: u32 = 0xFFBDB2D2;
+const VISUAL_MODULES: [&str; 8] = [
+    "FPS Counter",
+    "NEXORA Branding",
+    "HUD Corner",
+    "Glass Highlight",
+    "Coordinates HUD",
+    "Direction HUD",
+    "Status Effects",
+    "World Information",
+];
+
 const CORNERS: [Corner; 4] = [
     Corner::TopLeft,
     Corner::TopRight,
@@ -204,9 +215,21 @@ impl Hooks for Nexora {
         match menu.page {
             0 => {
                 let query = menu.widgets.text_field(menu.search).map(|field| field.value()).unwrap_or("");
-                draw.text(if query.is_empty() { "Module search" } else { "Search query:" }, [panel_x + 14.0, panel_y + 92.0], MUTED, false);
-                if !query.is_empty() { draw.text(query, [panel_x + 14.0, panel_y + 110.0], WHITE, false); }
-                draw.text("More visual modules are being ported", [panel_x + 14.0, panel_y + 132.0], MUTED, false);
+                let needle = query.trim().to_lowercase();
+                let matches: Vec<&str> = VISUAL_MODULES
+                    .iter()
+                    .copied()
+                    .filter(|name| needle.is_empty() || name.to_lowercase().contains(&needle))
+                    .collect();
+                let count = format!("MODULES  •  {}/{}", matches.len(), VISUAL_MODULES.len());
+                draw.text(&count, [panel_x + 14.0, panel_y + 88.0], MUTED, false);
+                for (index, name) in matches.iter().take(3).enumerate() {
+                    let label = format!("• {name}");
+                    draw.text(&label, [panel_x + 14.0, panel_y + 108.0 + index as f32 * 17.0], WHITE, false);
+                }
+                if matches.is_empty() {
+                    draw.text("No matching modules", [panel_x + 14.0, panel_y + 112.0], MUTED, false);
+                }
             },
             1 => {
                 draw.text(if menu.brand { "Brand: ON" } else { "Brand: OFF" }, [panel_x + 14.0, panel_y + 87.0], WHITE, false);

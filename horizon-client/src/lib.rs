@@ -33,11 +33,17 @@ const CORNERS: [Corner; 4] = [
     Corner::BottomRight,
 ];
 
-fn settings() -> [SettingSpec; 4] {
+fn settings() -> [SettingSpec; 5] {
     [
         SettingSpec::toggle("show_hud", "NEXORA: Show HUD", true),
         SettingSpec::toggle("show_brand", "NEXORA: Show brand", true),
         SettingSpec::toggle("show_fps", "NEXORA: Show FPS", true),
+        SettingSpec::choice(
+            "profile",
+            "NEXORA: Profile",
+            ["Local", "Multiplayer"].map(str::to_owned),
+            0,
+        ),
         SettingSpec::choice(
             "corner",
             "NEXORA: HUD corner",
@@ -134,8 +140,14 @@ impl Nexora {
             else if id == menu.toggle_brand { menu.brand = !menu.brand; }
             else if id == menu.toggle_fps { menu.fps = !menu.fps; }
             else if id == menu.toggle_blur { menu.blur = !menu.blur; }
-            else if id == menu.cycle_corner { menu.hud_corner = (menu.hud_corner + 1) % CORNERS.len(); }
-            else if id == menu.profile_toggle { menu.local_profile = !menu.local_profile; }
+            else if id == menu.cycle_corner {
+                menu.hud_corner = (menu.hud_corner + 1) % CORNERS.len();
+                host.set_setting(ID, "corner", &menu.hud_corner.to_string());
+            }
+            else if id == menu.profile_toggle {
+                menu.local_profile = !menu.local_profile;
+                host.set_setting(ID, "profile", if menu.local_profile { "0" } else { "1" });
+            }
             else if id == menu.done { self.close.store(true, Ordering::Relaxed); }
         }
         if outcome.handled() { Flow::Cancel } else { Flow::Continue }
@@ -207,6 +219,8 @@ impl Hooks for Nexora {
         let [width, height] = event.draw.size();
         let mut guard = self.menu.lock().unwrap_or_else(|e| e.into_inner());
         let menu = guard.get_or_insert_with(|| Menu::new(width, height));
+        menu.hud_corner = host.setting_choice("corner").unwrap_or(1).min(3) as usize;
+        menu.local_profile = host.setting_choice("profile").unwrap_or(0) == 0;
         let panel_w = 300.0_f32.min((width - 16.0).max(220.0));
         let panel_x = ((width - panel_w) / 2.0).max(8.0);
         let panel_y = ((height - 250.0) / 2.0).max(8.0);

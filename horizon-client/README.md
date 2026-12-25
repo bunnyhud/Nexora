@@ -13,6 +13,7 @@ An early WebAssembly client-side HUD mod for Horizon Android 0.7.8, targeting th
 - Session-level brand/FPS toggles and a lightweight glass-style highlight (not a true blur).
 - Live filtering of an eight-entry visual-module catalogue using the search field (catalogue entries are currently informational; only implemented HUD controls affect gameplay UI).
 - Session-only Local / Multiplayer profile selector with profile labels in Settings. The selector is currently organizational UI; it does not yet change module availability or persist across restarts.
+- In-menu HUD corner cycling across all four screen corners. This is a session override; persistent position presets and free-form drag positioning remain future work.
 - WebAssembly packaging through the official Horizon mod build tool.
 
 ## Planned work

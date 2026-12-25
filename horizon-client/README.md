@@ -11,12 +11,12 @@ An early WebAssembly client-side HUD mod for Horizon Android 0.7.8, targeting th
 - In-game menu opened with Right Shift, with touch-friendly buttons.
 - Visual, HUD, Render, and Settings navigation pages.
 - Session-level brand/FPS toggles and a lightweight glass-style highlight (not a true blur).
-- Text input for the visual-module search field; it currently displays the query but does not filter modules yet.
+- Live filtering of an eight-entry visual-module catalogue using the search field (catalogue entries are currently informational; only implemented HUD controls affect gameplay UI).
 - WebAssembly packaging through the official Horizon mod build tool.
 
 ## Planned work
 
-1. Build a real module registry and connect search to it.
+1. Expand the searchable module catalogue and connect additional entries to real runtime implementations.
 2. Add working visual modules and HUD customization, including movable HUD elements where the API permits.
 3. Add separate Singleplayer/Local World and Multiplayer profiles. Multiplayer mode is intended for compatible visual, HUD, accessibility, and cosmetic features.
 4. Add safe local training tools for singleplayer (for example, target-selection practice against mobs or training dummies). No automated attacks against other players or anti-cheat bypass.

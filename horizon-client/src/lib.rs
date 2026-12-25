@@ -65,17 +65,19 @@ struct Menu {
     settings: WidgetId,
     toggle_brand: WidgetId,
     toggle_fps: WidgetId,
+    toggle_blur: WidgetId,
     done: WidgetId,
     page: usize,
     brand: bool,
     fps: bool,
+    blur: bool,
 }
 
 impl Menu {
     fn new(width: f32, height: f32) -> Self {
         let w = 300.0_f32.min((width - 16.0).max(220.0));
         let x = ((width - w) / 2.0).max(8.0);
-        let y = ((height - 190.0) / 2.0).max(8.0);
+        let y = ((height - 220.0) / 2.0).max(8.0);
         let mut widgets = Widgets::new();
         let visual = widgets.add_button(Button::new([x + 12.0, y + 38.0, 64.0, 22.0], Text::literal("Visual")));
         let hud = widgets.add_button(Button::new([x + 80.0, y + 38.0, 54.0, 22.0], Text::literal("HUD")));
@@ -83,8 +85,9 @@ impl Menu {
         let settings = widgets.add_button(Button::new([x + 204.0, y + 38.0, 84.0, 22.0], Text::literal("Settings")));
         let toggle_brand = widgets.add_button(Button::new([x + 12.0, y + 82.0, w - 24.0, 24.0], Text::literal("Toggle NEXORA label")));
         let toggle_fps = widgets.add_button(Button::new([x + 12.0, y + 112.0, w - 24.0, 24.0], Text::literal("Toggle FPS counter")));
-        let done = widgets.add_button(Button::new([x + w - 88.0, y + 154.0, 76.0, 24.0], Text::literal("Close")));
-        Self { widgets, visual, hud, render, settings, toggle_brand, toggle_fps, done, page: 0, brand: true, fps: true }
+        let toggle_blur = widgets.add_button(Button::new([x + 12.0, y + 142.0, w - 24.0, 24.0], Text::literal("Toggle glass blur")));
+        let done = widgets.add_button(Button::new([x + w - 88.0, y + 184.0, 76.0, 24.0], Text::literal("Close")));
+        Self { widgets, visual, hud, render, settings, toggle_brand, toggle_fps, toggle_blur, done, page: 0, brand: true, fps: true, blur: true }
     }
 }
 
@@ -110,6 +113,7 @@ impl Nexora {
             else if id == menu.settings { menu.page = 3; }
             else if id == menu.toggle_brand { menu.brand = !menu.brand; }
             else if id == menu.toggle_fps { menu.fps = !menu.fps; }
+            else if id == menu.toggle_blur { menu.blur = !menu.blur; }
             else if id == menu.done { self.close.store(true, Ordering::Relaxed); }
         }
         if outcome.handled() { Flow::Cancel } else { Flow::Continue }
@@ -127,7 +131,6 @@ impl Hooks for Nexora {
             && event.key == "key.keyboard.right.shift"
             && host.playing()
         {
-            *self.menu.lock().unwrap_or_else(|e| e.into_inner()) = None;
             host.mod_screen_open(ID);
         }
     }
@@ -181,10 +184,10 @@ impl Hooks for Nexora {
         let menu = guard.get_or_insert_with(|| Menu::new(width, height));
         let panel_w = 300.0_f32.min((width - 16.0).max(220.0));
         let panel_x = ((width - panel_w) / 2.0).max(8.0);
-        let panel_y = ((height - 190.0) / 2.0).max(8.0);
-        let panel = [panel_x, panel_y, panel_w, 190.0];
+        let panel_y = ((height - 220.0) / 2.0).max(8.0);
+        let panel = [panel_x, panel_y, panel_w, 220.0];
         let draw = &mut *event.draw;
-        let _ = draw.blur_region(panel, 12.0, Some(10.0));
+        if menu.blur { let _ = draw.blur_region(panel, 12.0, Some(10.0)); }
         draw.fill_gradient(panel, 0xF51A142B, 0xF50C0A14);
         draw.fill([panel_x, panel_y, panel_w, 2.0], EDGE);
         draw.text("NEXORA CLIENT", [panel_x + 12.0, panel_y + 12.0], WHITE, true);
@@ -195,11 +198,14 @@ impl Hooks for Nexora {
             _ => "Client settings",
         };
         draw.text(subtitle, [panel_x + 12.0, panel_y + 66.0], MUTED, false);
-        if menu.page == 1 {
-            draw.text(if menu.brand { "Brand: ON" } else { "Brand: OFF" }, [panel_x + 14.0, panel_y + 87.0], WHITE, false);
-            draw.text(if menu.fps { "FPS: ON" } else { "FPS: OFF" }, [panel_x + 14.0, panel_y + 117.0], WHITE, false);
-        } else {
-            draw.text("Touch-friendly menu • Right Shift", [panel_x + 14.0, panel_y + 100.0], MUTED, false);
+        match menu.page {
+            0 => draw.text("Visual modules are being ported", [panel_x + 14.0, panel_y + 92.0], MUTED, false),
+            1 => {
+                draw.text(if menu.brand { "Brand: ON" } else { "Brand: OFF" }, [panel_x + 14.0, panel_y + 87.0], WHITE, false);
+                draw.text(if menu.fps { "FPS: ON" } else { "FPS: OFF" }, [panel_x + 14.0, panel_y + 117.0], WHITE, false);
+            }
+            2 => draw.text(if menu.blur { "Glass blur: ON" } else { "Glass blur: OFF" }, [panel_x + 14.0, panel_y + 92.0], WHITE, false),
+            _ => draw.text("Open with Right Shift • Close below", [panel_x + 14.0, panel_y + 92.0], MUTED, false),
         }
         let _ = menu.widgets.draw(draw, host, event.screen.mouse);
     }

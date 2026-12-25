@@ -1,18 +1,30 @@
 # NEXORA Client — Horizon
 
-An initial WebAssembly client-side HUD mod for Horizon Android 0.7.8.
+An early WebAssembly client-side HUD mod for Horizon Android 0.7.8, targeting the Horizon Rust game runtime.
 
-## Current features
+## Implemented foundation
+
 - NEXORA branded HUD panel.
 - Live FPS counter.
-- Configurable HUD visibility.
+- Registered settings for HUD visibility, brand visibility, FPS visibility, and HUD corner.
 - Four configurable screen corners.
-- In-game menu opened with Right Shift (touch-friendly buttons included).
+- In-game menu opened with Right Shift, with touch-friendly buttons.
 - Visual, HUD, Render, and Settings navigation pages.
-- Session-level HUD label/FPS toggles and a lightweight glass-style panel highlight.
-- Uses Horizon's supported mod API and WebAssembly runtime.
+- Session-level brand/FPS toggles and a lightweight glass-style highlight (not a true blur).
+- Text input for the visual-module search field; it currently displays the query but does not filter modules yet.
+- WebAssembly packaging through the official Horizon mod build tool.
+
+## Planned work
+
+1. Build a real module registry and connect search to it.
+2. Add working visual modules and HUD customization, including movable HUD elements where the API permits.
+3. Add separate Singleplayer/Local World and Multiplayer profiles. Multiplayer mode is intended for compatible visual, HUD, accessibility, and cosmetic features.
+4. Add safe local training tools for singleplayer (for example, target-selection practice against mobs or training dummies). No automated attacks against other players or anti-cheat bypass.
+5. Implement persistent configuration import/export if supported by the Horizon API.
+6. Verify compatibility against the exact Horizon 0.7.8 and Minecraft 26.3 runtime, then test on-device.
 
 ## Build
+
 Install Rust and the Horizon mod tool, then run:
 
 ```sh
@@ -24,6 +36,9 @@ cargo horizon-mod build --wasm
 The package is written to `target/horizon-mod/nexora_client.hmod`.
 
 ## Install
-Import the generated `.hmod` through Horizon's Mods screen. The mod loads at game startup. Settings are available through the game's Mods options page.
 
-This first build intentionally uses the WebAssembly route for Android. It does not contain native code. The in-game menu and HUD are an early foundation: FlostVisual feature parity, searchable modules, draggable HUD elements, and exportable CFG profiles are not implemented yet. Runtime testing on a device is still required.
+Import the generated `.hmod` through Horizon's Mods screen. The mod loads at game startup. Registered settings are available through the game's Mods options page.
+
+## Current limitations
+
+This is a prototype, not a finished client. The menu pages are still mostly scaffolding; module search is not yet a real filter, HUD dragging and exportable CFG profiles are not implemented, and runtime testing on a device is still required. A successful CI build verifies packaging/compilation only; it does not prove in-game behavior.

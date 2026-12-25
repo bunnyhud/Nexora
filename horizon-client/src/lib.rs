@@ -1,7 +1,7 @@
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use mod_api::client::widgets::{Button, Outcome, WidgetId, Widgets};
+use mod_api::client::widgets::{Button, Outcome, TextField, WidgetId, Widgets};
 use mod_api::{
     ClientHost, ClientTickPreEvent, Corner, Flow, Hooks, InputKeyEvent, KeyAction,
     RegistrationContext, Registrar, RenderFramePreEvent, RenderGuiPostEvent,
@@ -66,6 +66,7 @@ struct Menu {
     toggle_brand: WidgetId,
     toggle_fps: WidgetId,
     toggle_blur: WidgetId,
+    search: WidgetId,
     done: WidgetId,
     page: usize,
     brand: bool,
@@ -77,7 +78,7 @@ impl Menu {
     fn new(width: f32, height: f32) -> Self {
         let w = 300.0_f32.min((width - 16.0).max(220.0));
         let x = ((width - w) / 2.0).max(8.0);
-        let y = ((height - 220.0) / 2.0).max(8.0);
+        let y = ((height - 250.0) / 2.0).max(8.0);
         let mut widgets = Widgets::new();
         let visual = widgets.add_button(Button::new([x + 12.0, y + 38.0, 64.0, 22.0], Text::literal("Visual")));
         let hud = widgets.add_button(Button::new([x + 80.0, y + 38.0, 54.0, 22.0], Text::literal("HUD")));
@@ -85,9 +86,10 @@ impl Menu {
         let settings = widgets.add_button(Button::new([x + 204.0, y + 38.0, 84.0, 22.0], Text::literal("Settings")));
         let toggle_brand = widgets.add_button(Button::new([x + 12.0, y + 82.0, w - 24.0, 24.0], Text::literal("Toggle NEXORA label")));
         let toggle_fps = widgets.add_button(Button::new([x + 12.0, y + 112.0, w - 24.0, 24.0], Text::literal("Toggle FPS counter")));
-        let toggle_blur = widgets.add_button(Button::new([x + 12.0, y + 142.0, w - 24.0, 24.0], Text::literal("Toggle glass blur")));
-        let done = widgets.add_button(Button::new([x + w - 88.0, y + 184.0, 76.0, 24.0], Text::literal("Close")));
-        Self { widgets, visual, hud, render, settings, toggle_brand, toggle_fps, toggle_blur, done, page: 0, brand: true, fps: true, blur: true }
+        let toggle_blur = widgets.add_button(Button::new([x + 12.0, y + 142.0, w - 24.0, 24.0], Text::literal("Toggle glass highlight")));
+        let search = widgets.add_text_field(TextField::new([x + 12.0, y + 176.0, w - 24.0, 22.0], 48));
+        let done = widgets.add_button(Button::new([x + w - 88.0, y + 214.0, 76.0, 24.0], Text::literal("Close")));
+        Self { widgets, visual, hud, render, settings, toggle_brand, toggle_fps, toggle_blur, search, done, page: 0, brand: true, fps: true, blur: true }
     }
 }
 
@@ -184,8 +186,8 @@ impl Hooks for Nexora {
         let menu = guard.get_or_insert_with(|| Menu::new(width, height));
         let panel_w = 300.0_f32.min((width - 16.0).max(220.0));
         let panel_x = ((width - panel_w) / 2.0).max(8.0);
-        let panel_y = ((height - 220.0) / 2.0).max(8.0);
-        let panel = [panel_x, panel_y, panel_w, 220.0];
+        let panel_y = ((height - 250.0) / 2.0).max(8.0);
+        let panel = [panel_x, panel_y, panel_w, 250.0];
         let draw = &mut *event.draw;
         if menu.blur { draw.fill([panel_x + 2.0, panel_y + 2.0, panel_w - 4.0, 3.0], 0x22FFFFFF); }
         draw.fill_gradient(panel, 0xF51A142B, 0xF50C0A14);
@@ -199,7 +201,12 @@ impl Hooks for Nexora {
         };
         draw.text(subtitle, [panel_x + 12.0, panel_y + 66.0], MUTED, false);
         match menu.page {
-            0 => draw.text("Visual modules are being ported", [panel_x + 14.0, panel_y + 92.0], MUTED, false),
+            0 => {
+                let query = menu.widgets.text_field(menu.search).map(|field| field.value()).unwrap_or("");
+                draw.text(if query.is_empty() { "Module search is ready" } else { "Search filter:" }, [panel_x + 14.0, panel_y + 92.0], MUTED, false);
+                if !query.is_empty() { draw.text(query, [panel_x + 14.0, panel_y + 110.0], WHITE, false); }
+                draw.text("More visual modules are being ported", [panel_x + 14.0, panel_y + 132.0], MUTED, false);
+            },
             1 => {
                 draw.text(if menu.brand { "Brand: ON" } else { "Brand: OFF" }, [panel_x + 14.0, panel_y + 87.0], WHITE, false);
                 draw.text(if menu.fps { "FPS: ON" } else { "FPS: OFF" }, [panel_x + 14.0, panel_y + 117.0], WHITE, false);

@@ -187,7 +187,7 @@ impl Hooks for Nexora {
         let panel_y = ((height - 220.0) / 2.0).max(8.0);
         let panel = [panel_x, panel_y, panel_w, 220.0];
         let draw = &mut *event.draw;
-        if menu.blur { let _ = draw.blur_region(panel, 12.0, Some(10.0)); }
+        if menu.blur { draw.fill([panel_x + 2.0, panel_y + 2.0, panel_w - 4.0, 3.0], 0x22FFFFFF); }
         draw.fill_gradient(panel, 0xF51A142B, 0xF50C0A14);
         draw.fill([panel_x, panel_y, panel_w, 2.0], EDGE);
         draw.text("NEXORA CLIENT", [panel_x + 12.0, panel_y + 12.0], WHITE, true);

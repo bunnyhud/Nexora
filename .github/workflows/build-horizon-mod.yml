@@ -43,10 +43,10 @@ jobs:
           for item, data in entries:
               if item.filename == manifest_name:
                   text = data.decode("utf-8")
-                  marker = "\\n[wasm]\\n"
+                  marker = "\n[wasm]\n"
                   if marker not in text:
                       raise SystemExit("Expected generated [wasm] section was not found; refusing to alter the archive.")
-                  text = text.split(marker, 1)[0].rstrip() + "\\n"
+                  text = text.split(marker, 1)[0].rstrip() + "\n"
                   data = text.encode("utf-8")
                   normalized = True
               output.append((item, data))

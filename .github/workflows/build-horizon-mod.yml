@@ -16,6 +16,10 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
+      - name: Cache Cargo build
+        uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
       - name: Install Horizon mod tool
         run: cargo install --git https://github.com/horizon-rust/horizon --locked cargo-horizon-mod
       - name: Build .hmod

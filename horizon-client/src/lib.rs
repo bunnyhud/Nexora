@@ -146,8 +146,15 @@ impl Hooks for Nexora {
         if !host.on(ID) || !host.setting_bool("show_hud").unwrap_or(true) { return; }
         let corner = CORNERS[host.setting_choice("corner").unwrap_or(1).min(3) as usize];
         if !host.native_corner_shown(corner) { return; }
-        let brand = host.setting_bool("show_brand").unwrap_or(true);
-        let show_fps = host.setting_bool("show_fps").unwrap_or(true);
+        let (brand, show_fps) = {
+            let menu = self.menu.lock().unwrap_or_else(|e| e.into_inner());
+            menu.as_ref()
+                .map(|menu| (menu.brand, menu.fps))
+                .unwrap_or((
+                    host.setting_bool("show_brand").unwrap_or(true),
+                    host.setting_bool("show_fps").unwrap_or(true),
+                ))
+        };
         if !brand && !show_fps { return; }
         let fps = self.state.lock().unwrap_or_else(|e| e.into_inner()).fps;
         let title = "NEXORA";

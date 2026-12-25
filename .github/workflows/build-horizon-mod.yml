@@ -26,6 +26,51 @@ jobs:
       - name: Build .hmod
         working-directory: horizon-client
         run: cargo horizon-mod build --wasm
+      - name: Normalize manifest for Horizon runtime
+        run: |
+          python3 - <<'PY'
+          import os
+          import tempfile
+          import zipfile
+
+          archive = "horizon-client/target/horizon-mod/nexora_client.hmod"
+          with zipfile.ZipFile(archive, "r") as source:
+              entries = [(item, source.read(item.filename)) for item in source.infolist()]
+
+          manifest_name = "horizon-mod.toml"
+          normalized = False
+          output = []
+          for item, data in entries:
+              if item.filename == manifest_name:
+                  text = data.decode("utf-8")
+                  marker = "\\n[wasm]\\n"
+                  if marker not in text:
+                      raise SystemExit("Expected generated [wasm] section was not found; refusing to alter the archive.")
+                  text = text.split(marker, 1)[0].rstrip() + "\\n"
+                  data = text.encode("utf-8")
+                  normalized = True
+              output.append((item, data))
+
+          if not normalized:
+              raise SystemExit("horizon-mod.toml is missing from the .hmod archive")
+
+          fd, temp_path = tempfile.mkstemp(suffix=".hmod")
+          os.close(fd)
+          try:
+              with zipfile.ZipFile(temp_path, "w") as target:
+                  for item, data in output:
+                      target.writestr(item, data)
+              os.replace(temp_path, archive)
+          finally:
+              if os.path.exists(temp_path):
+                  os.unlink(temp_path)
+
+          with zipfile.ZipFile(archive, "r") as check:
+              manifest = check.read(manifest_name).decode("utf-8")
+              if "[wasm]" in manifest or "mod.wasm" not in check.namelist():
+                  raise SystemExit("Post-build archive validation failed")
+          print("Normalized Horizon manifest; WebAssembly payload preserved.")
+          PY
       - name: Upload .hmod
         uses: actions/upload-artifact@v4
         with:

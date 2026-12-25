@@ -77,11 +77,13 @@ struct Menu {
     toggle_brand: WidgetId,
     toggle_fps: WidgetId,
     toggle_blur: WidgetId,
+    cycle_corner: WidgetId,
     search: WidgetId,
     done: WidgetId,
     profile_toggle: WidgetId,
     page: usize,
     local_profile: bool,
+    hud_corner: usize,
     brand: bool,
     fps: bool,
     blur: bool,
@@ -100,11 +102,12 @@ impl Menu {
         let toggle_brand = widgets.add_button(Button::new([x + 12.0, y + 82.0, w - 24.0, 24.0], Text::literal("Toggle NEXORA label")));
         let toggle_fps = widgets.add_button(Button::new([x + 12.0, y + 112.0, w - 24.0, 24.0], Text::literal("Toggle FPS counter")));
         let toggle_blur = widgets.add_button(Button::new([x + 12.0, y + 142.0, w - 24.0, 24.0], Text::literal("Toggle glass highlight")));
+        let cycle_corner = widgets.add_button(Button::new([x + 12.0, y + 172.0, w - 24.0, 24.0], Text::literal("Move HUD to next corner")));
         let search = widgets.add_text_field(TextField::new([x + 12.0, y + 176.0, w - 24.0, 22.0], 48));
         if let Some(field) = widgets.text_field_mut(search) { field.suggestion = Some("Search visual modules...".to_owned()); }
         let profile_toggle = widgets.add_button(Button::new([x + w - 104.0, y + 8.0, 92.0, 22.0], Text::literal("Switch profile")));
         let done = widgets.add_button(Button::new([x + w - 88.0, y + 214.0, 76.0, 24.0], Text::literal("Close")));
-        Self { widgets, visual, hud, render, settings, toggle_brand, toggle_fps, toggle_blur, search, done, profile_toggle, page: 0, local_profile: true, brand: true, fps: true, blur: true }
+        Self { widgets, visual, hud, render, settings, toggle_brand, toggle_fps, toggle_blur, cycle_corner, search, done, profile_toggle, page: 0, local_profile: true, hud_corner: 1, brand: true, fps: true, blur: true }
     }
 }
 
@@ -131,6 +134,7 @@ impl Nexora {
             else if id == menu.toggle_brand { menu.brand = !menu.brand; }
             else if id == menu.toggle_fps { menu.fps = !menu.fps; }
             else if id == menu.toggle_blur { menu.blur = !menu.blur; }
+            else if id == menu.cycle_corner { menu.hud_corner = (menu.hud_corner + 1) % CORNERS.len(); }
             else if id == menu.profile_toggle { menu.local_profile = !menu.local_profile; }
             else if id == menu.done { self.close.store(true, Ordering::Relaxed); }
         }
@@ -165,7 +169,10 @@ impl Hooks for Nexora {
 
     fn render_gui_post(&self, host: &dyn ClientHost, event: &mut RenderGuiPostEvent<'_>) {
         if !host.on(ID) || !host.setting_bool("show_hud").unwrap_or(true) { return; }
-        let corner = CORNERS[host.setting_choice("corner").unwrap_or(1).min(3) as usize];
+        let corner = {
+            let menu = self.menu.lock().unwrap_or_else(|e| e.into_inner());
+            menu.as_ref().map(|m| CORNERS[m.hud_corner]).unwrap_or(CORNERS[host.setting_choice("corner").unwrap_or(1).min(3) as usize])
+        };
         if !host.native_corner_shown(corner) { return; }
         let (brand, show_fps) = {
             let menu = self.menu.lock().unwrap_or_else(|e| e.into_inner());
@@ -240,6 +247,8 @@ impl Hooks for Nexora {
             1 => {
                 draw.text(if menu.brand { "Brand: ON" } else { "Brand: OFF" }, [panel_x + 14.0, panel_y + 87.0], WHITE, false);
                 draw.text(if menu.fps { "FPS: ON" } else { "FPS: OFF" }, [panel_x + 14.0, panel_y + 117.0], WHITE, false);
+                let corner = ["Top left", "Top right", "Bottom left", "Bottom right"][menu.hud_corner];
+                draw.text(&format!("HUD position: {corner}"), [panel_x + 14.0, panel_y + 147.0], MUTED, false);
             }
             2 => draw.text(if menu.blur { "Glass blur: ON" } else { "Glass blur: OFF" }, [panel_x + 14.0, panel_y + 92.0], WHITE, false),
             _ => {

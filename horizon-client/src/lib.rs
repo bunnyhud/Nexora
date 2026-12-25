@@ -20,9 +20,11 @@ const CORNERS: [Corner; 4] = [
     Corner::BottomRight,
 ];
 
-fn settings() -> [SettingSpec; 2] {
+fn settings() -> [SettingSpec; 4] {
     [
         SettingSpec::toggle("show_hud", "nexora.setting.show_hud", true),
+        SettingSpec::toggle("show_brand", "nexora.setting.show_brand", true),
+        SettingSpec::toggle("show_fps", "nexora.setting.show_fps", true),
         SettingSpec::choice(
             "corner",
             "nexora.setting.corner",
@@ -86,18 +88,37 @@ impl Hooks for Nexora {
             return;
         }
 
+        let show_brand = host.setting_bool("show_brand").unwrap_or(true);
+        let show_fps = host.setting_bool("show_fps").unwrap_or(true);
+        if !show_brand && !show_fps {
+            return;
+        }
+
         let fps = self.state.lock().unwrap_or_else(|e| e.into_inner()).fps;
         let title = "NEXORA";
         let detail = format!("{fps} FPS  •  HORIZON");
-        let draw = &mut *event.draw;
-        let title_w = draw.text_width(title);
-        let detail_w = draw.text_width(&detail);
-        let width = title_w.max(detail_w) + PAD * 2.0;
+        let text_width = match (show_brand, show_fps) {
+            (true, true) => draw_width_pair(event, title, &detail),
+            (true, false) => event.draw.text_width(title),
+            (false, true) => event.draw.text_width(&detail),
+            (false, false) => 0.0,
+        };
+        let width = text_width + PAD * 2.0;
         let (x, y) = event.corners.place(corner, width, HEIGHT);
 
+        let draw = &mut *event.draw;
         draw.fill([x, y, width, HEIGHT], PANEL);
         draw.fill([x, y, 2.0, HEIGHT], PANEL_EDGE);
-        draw.text(title, [x + PAD + 2.0, y + 3.0], WHITE, true);
-        draw.text(&detail, [x + PAD + 2.0, y + 16.0], MUTED, true);
+        if show_brand {
+            draw.text(title, [x + PAD + 2.0, y + 3.0], WHITE, true);
+        }
+        if show_fps {
+            let detail_y = if show_brand { y + 16.0 } else { y + 10.0 };
+            draw.text(&detail, [x + PAD + 2.0, detail_y], MUTED, true);
+        }
     }
+}
+
+fn draw_width_pair(event: &RenderGuiPostEvent<'_>, title: &str, detail: &str) -> f32 {
+    event.draw.text_width(title).max(event.draw.text_width(detail))
 }

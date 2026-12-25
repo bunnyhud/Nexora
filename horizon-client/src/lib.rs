@@ -1,18 +1,20 @@
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
 
+use mod_api::client::widgets::{Button, Outcome, WidgetId, Widgets};
 use mod_api::{
-    ClientHost, Corner, Hooks, Registrar, RegistrationContext, RenderFramePreEvent,
-    RenderGuiPostEvent, SettingSpec,
+    ClientHost, ClientTickPreEvent, Corner, Flow, Hooks, InputKeyEvent, KeyAction,
+    RegistrationContext, Registrar, RenderFramePreEvent, RenderGuiPostEvent,
+    ScreenCharTypedPreEvent, ScreenKeyPressedPreEvent, ScreenMouseButtonPressedPreEvent,
+    ScreenMouseButtonReleasedPreEvent, ScreenMouseDraggedPreEvent, ScreenRenderPostEvent,
+    SettingSpec, Text,
 };
 
 const ID: &str = "nexora_client";
 const PANEL: u32 = 0xE8171428;
-const PANEL_EDGE: u32 = 0xFF956BFF;
+const EDGE: u32 = 0xFF956BFF;
 const WHITE: u32 = 0xFFF7F2FF;
 const MUTED: u32 = 0xFFBDB2D2;
-const PAD: f32 = 6.0;
-const HEIGHT: f32 = 30.0;
-
 const CORNERS: [Corner; 4] = [
     Corner::TopLeft,
     Corner::TopRight,
@@ -22,18 +24,14 @@ const CORNERS: [Corner; 4] = [
 
 fn settings() -> [SettingSpec; 4] {
     [
-        SettingSpec::toggle("show_hud", "nexora.setting.show_hud", true),
-        SettingSpec::toggle("show_brand", "nexora.setting.show_brand", true),
-        SettingSpec::toggle("show_fps", "nexora.setting.show_fps", true),
+        SettingSpec::toggle("show_hud", "NEXORA: Show HUD", true),
+        SettingSpec::toggle("show_brand", "NEXORA: Show brand", true),
+        SettingSpec::toggle("show_fps", "NEXORA: Show FPS", true),
         SettingSpec::choice(
             "corner",
-            "nexora.setting.corner",
-            [
-                "nexora.corner.top_left".to_owned(),
-                "nexora.corner.top_right".to_owned(),
-                "nexora.corner.bottom_left".to_owned(),
-                "nexora.corner.bottom_right".to_owned(),
-            ],
+            "NEXORA: HUD corner",
+            ["Top left", "Top right", "Bottom left", "Bottom right"]
+                .map(str::to_owned),
             1,
         ),
     ]
@@ -59,66 +57,164 @@ impl State {
     }
 }
 
+struct Menu {
+    widgets: Widgets,
+    visual: WidgetId,
+    hud: WidgetId,
+    render: WidgetId,
+    settings: WidgetId,
+    toggle_brand: WidgetId,
+    toggle_fps: WidgetId,
+    done: WidgetId,
+    page: usize,
+    brand: bool,
+    fps: bool,
+}
+
+impl Menu {
+    fn new(width: f32, height: f32) -> Self {
+        let w = 300.0_f32.min((width - 16.0).max(220.0));
+        let x = ((width - w) / 2.0).max(8.0);
+        let y = ((height - 190.0) / 2.0).max(8.0);
+        let mut widgets = Widgets::new();
+        let visual = widgets.add_button(Button::new([x + 12.0, y + 38.0, 64.0, 22.0], Text::literal("Visual")));
+        let hud = widgets.add_button(Button::new([x + 80.0, y + 38.0, 54.0, 22.0], Text::literal("HUD")));
+        let render = widgets.add_button(Button::new([x + 138.0, y + 38.0, 62.0, 22.0], Text::literal("Render")));
+        let settings = widgets.add_button(Button::new([x + 204.0, y + 38.0, 84.0, 22.0], Text::literal("Settings")));
+        let toggle_brand = widgets.add_button(Button::new([x + 12.0, y + 82.0, w - 24.0, 24.0], Text::literal("Toggle NEXORA label")));
+        let toggle_fps = widgets.add_button(Button::new([x + 12.0, y + 112.0, w - 24.0, 24.0], Text::literal("Toggle FPS counter")));
+        let done = widgets.add_button(Button::new([x + w - 88.0, y + 154.0, 76.0, 24.0], Text::literal("Close")));
+        Self { widgets, visual, hud, render, settings, toggle_brand, toggle_fps, done, page: 0, brand: true, fps: true }
+    }
+}
+
 #[derive(Default)]
 struct Nexora {
     state: Mutex<State>,
+    menu: Mutex<Option<Menu>>,
+    close: AtomicBool,
+}
+
+impl Nexora {
+    fn input(&self, host: &dyn ClientHost, input: impl FnOnce(&mut Widgets) -> Outcome) -> Flow {
+        if host.mod_screen() != Some(ID) {
+            return Flow::Continue;
+        }
+        let mut guard = self.menu.lock().unwrap_or_else(|e| e.into_inner());
+        let Some(menu) = guard.as_mut() else { return Flow::Continue; };
+        let outcome = input(&mut menu.widgets);
+        if let Outcome::Pressed(id) = outcome {
+            if id == menu.visual { menu.page = 0; }
+            else if id == menu.hud { menu.page = 1; }
+            else if id == menu.render { menu.page = 2; }
+            else if id == menu.settings { menu.page = 3; }
+            else if id == menu.toggle_brand { menu.brand = !menu.brand; }
+            else if id == menu.toggle_fps { menu.fps = !menu.fps; }
+            else if id == menu.done { self.close.store(true, Ordering::Relaxed); }
+        }
+        if outcome.handled() { Flow::Cancel } else { Flow::Continue }
+    }
 }
 
 #[mod_api::horizon_mod]
 impl Hooks for Nexora {
     fn register(&self, registrar: &mut dyn Registrar, _: &RegistrationContext) {
-        for setting in settings() {
-            let _ = registrar.register_setting(setting);
+        for setting in settings() { let _ = registrar.register_setting(setting); }
+    }
+
+    fn input_key(&self, host: &mut dyn ClientHost, event: &mut InputKeyEvent<'_>) {
+        if event.action == KeyAction::Press
+            && event.key == "key.keyboard.right.shift"
+            && host.playing()
+        {
+            *self.menu.lock().unwrap_or_else(|e| e.into_inner()) = None;
+            host.mod_screen_open(ID);
+        }
+    }
+
+    fn client_tick_pre(&self, host: &mut dyn ClientHost, _: &mut ClientTickPreEvent) {
+        if self.close.swap(false, Ordering::Relaxed) {
+            host.mod_screen_close(ID);
         }
     }
 
     fn render_frame_pre(&self, _: &mut dyn ClientHost, event: &mut RenderFramePreEvent) {
-        let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
-        state.frame(event.elapsed.as_secs_f64());
+        self.state.lock().unwrap_or_else(|e| e.into_inner()).frame(event.elapsed.as_secs_f64());
     }
 
     fn render_gui_post(&self, host: &dyn ClientHost, event: &mut RenderGuiPostEvent<'_>) {
-        if !host.on(ID) || !host.setting_bool("show_hud").unwrap_or(true) {
-            return;
-        }
-
-        let corner_index = host.setting_choice("corner").unwrap_or(1).min(3) as usize;
-        let corner = CORNERS[corner_index];
-        if !host.native_corner_shown(corner) {
-            return;
-        }
-
-        let show_brand = host.setting_bool("show_brand").unwrap_or(true);
+        if !host.on(ID) || !host.setting_bool("show_hud").unwrap_or(true) { return; }
+        let corner = CORNERS[host.setting_choice("corner").unwrap_or(1).min(3) as usize];
+        if !host.native_corner_shown(corner) { return; }
+        let brand = host.setting_bool("show_brand").unwrap_or(true);
         let show_fps = host.setting_bool("show_fps").unwrap_or(true);
-        if !show_brand && !show_fps {
-            return;
-        }
-
+        if !brand && !show_fps { return; }
         let fps = self.state.lock().unwrap_or_else(|e| e.into_inner()).fps;
         let title = "NEXORA";
         let detail = format!("{fps} FPS  •  HORIZON");
-        let text_width = match (show_brand, show_fps) {
-            (true, true) => draw_width_pair(event, title, &detail),
+        let text_width = match (brand, show_fps) {
+            (true, true) => event.draw.text_width(title).max(event.draw.text_width(&detail)),
             (true, false) => event.draw.text_width(title),
             (false, true) => event.draw.text_width(&detail),
-            (false, false) => 0.0,
+            _ => 0.0,
         };
-        let width = text_width + PAD * 2.0;
-        let (x, y) = event.corners.place(corner, width, HEIGHT);
-
+        let width = text_width + 16.0;
+        let (x, y) = event.corners.place(corner, width, 30.0);
         let draw = &mut *event.draw;
-        draw.fill([x, y, width, HEIGHT], PANEL);
-        draw.fill([x, y, 2.0, HEIGHT], PANEL_EDGE);
-        if show_brand {
-            draw.text(title, [x + PAD + 2.0, y + 3.0], WHITE, true);
-        }
-        if show_fps {
-            let detail_y = if show_brand { y + 16.0 } else { y + 10.0 };
-            draw.text(&detail, [x + PAD + 2.0, detail_y], MUTED, true);
-        }
+        draw.fill([x, y, width, 30.0], PANEL);
+        draw.fill([x, y, 2.0, 30.0], EDGE);
+        if brand { draw.text(title, [x + 8.0, y + 3.0], WHITE, true); }
+        if show_fps { draw.text(&detail, [x + 8.0, y + if brand { 16.0 } else { 10.0 }], MUTED, true); }
     }
-}
 
-fn draw_width_pair(event: &RenderGuiPostEvent<'_>, title: &str, detail: &str) -> f32 {
-    event.draw.text_width(title).max(event.draw.text_width(detail))
+    fn screen_render_post(&self, host: &dyn ClientHost, event: &mut ScreenRenderPostEvent<'_>) {
+        if host.mod_screen() != Some(ID) { return; }
+        let [width, height] = event.draw.size();
+        let mut guard = self.menu.lock().unwrap_or_else(|e| e.into_inner());
+        let menu = guard.get_or_insert_with(|| Menu::new(width, height));
+        let panel_w = 300.0_f32.min((width - 16.0).max(220.0));
+        let panel_x = ((width - panel_w) / 2.0).max(8.0);
+        let panel_y = ((height - 190.0) / 2.0).max(8.0);
+        let panel = [panel_x, panel_y, panel_w, 190.0];
+        let draw = &mut *event.draw;
+        let _ = draw.blur_region(panel, 12.0, Some(10.0));
+        draw.fill_gradient(panel, 0xF51A142B, 0xF50C0A14);
+        draw.fill([panel_x, panel_y, panel_w, 2.0], EDGE);
+        draw.text("NEXORA CLIENT", [panel_x + 12.0, panel_y + 12.0], WHITE, true);
+        let subtitle = match menu.page {
+            0 => "Visual modules",
+            1 => "HUD configuration",
+            2 => "Render options",
+            _ => "Client settings",
+        };
+        draw.text(subtitle, [panel_x + 12.0, panel_y + 66.0], MUTED, false);
+        if menu.page == 1 {
+            draw.text(if menu.brand { "Brand: ON" } else { "Brand: OFF" }, [panel_x + 14.0, panel_y + 87.0], WHITE, false);
+            draw.text(if menu.fps { "FPS: ON" } else { "FPS: OFF" }, [panel_x + 14.0, panel_y + 117.0], WHITE, false);
+        } else {
+            draw.text("Touch-friendly menu • Right Shift", [panel_x + 14.0, panel_y + 100.0], MUTED, false);
+        }
+        let _ = menu.widgets.draw(draw, host, event.screen.mouse);
+    }
+
+    fn screen_mouse_button_pressed_pre(&self, host: &dyn ClientHost, event: &mut ScreenMouseButtonPressedPreEvent<'_>) -> Flow {
+        let (at, button, modifiers) = (event.screen.mouse, event.button, event.modifiers);
+        self.input(host, |w| w.mouse_pressed(host, at, button, modifiers))
+    }
+    fn screen_mouse_button_released_pre(&self, host: &dyn ClientHost, event: &mut ScreenMouseButtonReleasedPreEvent<'_>) -> Flow {
+        let button = event.button;
+        self.input(host, |w| w.mouse_released(button))
+    }
+    fn screen_mouse_dragged_pre(&self, host: &dyn ClientHost, event: &mut ScreenMouseDraggedPreEvent<'_>) -> Flow {
+        let (at, button) = (event.screen.mouse, event.button);
+        self.input(host, |w| w.mouse_dragged(host, at, button))
+    }
+    fn screen_key_pressed_pre(&self, host: &dyn ClientHost, event: &mut ScreenKeyPressedPreEvent<'_>) -> Flow {
+        let (key, modifiers) = (event.key, event.modifiers);
+        self.input(host, |w| w.key_pressed(host, key, modifiers))
+    }
+    fn screen_char_typed_pre(&self, host: &dyn ClientHost, event: &mut ScreenCharTypedPreEvent<'_>) -> Flow {
+        let c = event.c;
+        self.input(host, |w| w.char_typed(host, c))
+    }
 }

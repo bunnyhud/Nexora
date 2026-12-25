@@ -1,0 +1,28 @@
+name: Build NEXORA Horizon Mod
+
+on:
+  push:
+    branches: [horizon-client-wasm]
+    paths:
+      - "horizon-client/**"
+      - ".github/workflows/build-horizon-mod.yml"
+  workflow_dispatch:
+
+jobs:
+  build-wasm-mod:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+      - name: Install Horizon mod tool
+        run: cargo install --locked --git https://github.com/horizon-rust/horizon cargo-horizon-mod
+      - name: Build .hmod
+        working-directory: horizon-client
+        run: cargo horizon-mod build --wasm
+      - name: Upload .hmod
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexora-client-hmod
+          path: horizon-client/target/horizon-mod/nexora_client.hmod
+          if-no-files-found: error

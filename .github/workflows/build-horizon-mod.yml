@@ -22,7 +22,7 @@ jobs:
           tool: cargo-binstall
           fallback: none
       - name: Install Horizon mod tool
-        run: cargo binstall --git https://github.com/horizon-rust/horizon cargo-horizon-mod --no-confirm
+        run: cargo install --git https://github.com/horizon-rust/horizon --locked cargo-horizon-mod
       - name: Build .hmod
         working-directory: horizon-client
         run: cargo horizon-mod build --wasm

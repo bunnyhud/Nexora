@@ -88,6 +88,7 @@ impl Menu {
         let toggle_fps = widgets.add_button(Button::new([x + 12.0, y + 112.0, w - 24.0, 24.0], Text::literal("Toggle FPS counter")));
         let toggle_blur = widgets.add_button(Button::new([x + 12.0, y + 142.0, w - 24.0, 24.0], Text::literal("Toggle glass highlight")));
         let search = widgets.add_text_field(TextField::new([x + 12.0, y + 176.0, w - 24.0, 22.0], 48));
+        if let Some(field) = widgets.text_field_mut(search) { field.suggestion = Some("Search visual modules...".to_owned()); }
         let done = widgets.add_button(Button::new([x + w - 88.0, y + 214.0, 76.0, 24.0], Text::literal("Close")));
         Self { widgets, visual, hud, render, settings, toggle_brand, toggle_fps, toggle_blur, search, done, page: 0, brand: true, fps: true, blur: true }
     }
@@ -203,7 +204,7 @@ impl Hooks for Nexora {
         match menu.page {
             0 => {
                 let query = menu.widgets.text_field(menu.search).map(|field| field.value()).unwrap_or("");
-                draw.text(if query.is_empty() { "Module search is ready" } else { "Search filter:" }, [panel_x + 14.0, panel_y + 92.0], MUTED, false);
+                draw.text(if query.is_empty() { "Module search" } else { "Search query:" }, [panel_x + 14.0, panel_y + 92.0], MUTED, false);
                 if !query.is_empty() { draw.text(query, [panel_x + 14.0, panel_y + 110.0], WHITE, false); }
                 draw.text("More visual modules are being ported", [panel_x + 14.0, panel_y + 132.0], MUTED, false);
             },

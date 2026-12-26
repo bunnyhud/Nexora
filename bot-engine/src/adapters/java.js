@@ -141,6 +141,13 @@ export class JavaAdapter {
     }
   }
 
+  sendChat(message) {
+    if (!this.bot || !this.connected) {
+      throw new Error("Java bot is not in the world");
+    }
+    this.bot.chat(message);
+  }
+
   async runCommand(command) {
     if (!this.bot || !this.connected) {
       throw new Error("Java bot is not in the world");

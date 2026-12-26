@@ -1,3 +1,4 @@
+import { createServer as createHttpServer } from "node:http";
 import { createServer as createHttpsServer } from "node:https";
 import { readFileSync } from "node:fs";
 import { isIP } from "node:net";
@@ -41,7 +42,7 @@ export function createBotServer({
         cert: readFileSync(certFile),
         key: readFileSync(keyFile)
       })
-    : createHttpsServer();
+    : createHttpServer();
 
   const webSocketServer = new WebSocketServer({
     server: httpServer,

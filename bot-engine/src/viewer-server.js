@@ -7,11 +7,12 @@ import { timingSafeEqual } from "node:crypto";
 import express from "express";
 import compression from "compression";
 import { Server as SocketServer } from "socket.io";
-import prismarineViewer from "prismarine-viewer";
+import { createRequire } from "node:module";
 
+const require = createRequire(import.meta.url);
 const viewerRoot = join(dirname(fileURLToPath(import.meta.url)), "../node_modules/prismarine-viewer");
 const publicRoot = join(viewerRoot, "public");
-const WorldView = prismarineViewer.viewer.WorldView;
+const { WorldView } = require("prismarine-viewer/viewer/lib/worldView");
 
 function safeEqual(left, right) {
   const leftBuffer = Buffer.from(left);

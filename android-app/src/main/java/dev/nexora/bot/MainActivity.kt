@@ -38,6 +38,7 @@ class MainActivity : Activity() {
     private lateinit var serverPortInput: EditText
     private lateinit var usernameInput: EditText
     private lateinit var targetPlayerInput: EditText
+    private lateinit var chatInput: EditText
     private lateinit var coordinateXInput: EditText
     private lateinit var coordinateYInput: EditText
     private lateinit var coordinateZInput: EditText
@@ -237,6 +238,20 @@ class MainActivity : Activity() {
         }, LinearLayout.LayoutParams(0, 48, 1f))
         controlPanel.addView(taskRow)
 
+        val chatRow = LinearLayout(this).apply { gravity = Gravity.CENTER }
+        chatInput = textInput("Сообщение в чат")
+        chatRow.addView(chatInput, LinearLayout.LayoutParams(0, 46, 1f))
+        chatRow.addView(actionButton("Отправить").apply {
+            setOnClickListener {
+                val message = chatInput.text.toString().trim()
+                if (message.isNotEmpty()) {
+                    botConnection?.sendChat(message)
+                    chatInput.text.clear()
+                }
+            }
+        }, LinearLayout.LayoutParams(112, 46))
+        controlPanel.addView(chatRow)
+
         statusText = TextView(this).apply {
             text = "● BOT ENGINE: NOT CONNECTED"
             textSize = 12f
@@ -307,6 +322,9 @@ class MainActivity : Activity() {
                             payload.opt("food").toString(),
                             payload.optString("dimension", "unknown")
                         )
+                    }
+                    "chat" -> {
+                        updateStatus(payload.optString("username", "server") + ": " + payload.optString("message"))
                     }
                     "inventory" -> {
                         val items = payload.optJSONArray("items")

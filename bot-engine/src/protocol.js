@@ -15,7 +15,7 @@ export const MESSAGE_TYPES = Object.freeze({
   ERROR: "error"
 });
 
-const EDITIONS = new Set(["java", "bedrock"]);
+const EDITIONS = new Set(["java"]);
 const CONTROL_KEYS = new Set([
   "forward",
   "back",
@@ -57,7 +57,7 @@ export function validateConnect(payload) {
   }
 
   if (!EDITIONS.has(payload.edition)) {
-    throw new Error("Unsupported Minecraft edition");
+    throw new Error("NEXORA BOT supports Minecraft Java Edition only");
   }
 
   if (typeof payload.host !== "string" || payload.host.length < 1 || payload.host.length > 253) {

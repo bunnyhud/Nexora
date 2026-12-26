@@ -1,12 +1,15 @@
 import mineflayer from "mineflayer";
 import minecraftData from "minecraft-data";
 import { pathfinder, Movements, goals } from "mineflayer-pathfinder";
+import { createViewerServer } from "../viewer-server.js";
 
 export class JavaAdapter {
-  constructor(emit) {
+  constructor(emit, viewerOptions) {
     this.emit = emit;
+    this.viewerOptions = viewerOptions;
     this.bot = null;
     this.connected = false;
+    this.viewerServer = null;
   }
 
   async connect(settings) {
@@ -41,6 +44,12 @@ export class JavaAdapter {
       bot.pathfinder.setMovements(new Movements(bot, data));
       this.emit("connection_state", { state: "spawned", edition: "java", version: bot.version });
       this.publishPlayerState();
+      try {
+        this.viewerServer = createViewerServer(bot, this.viewerOptions);
+        this.emit("viewer_url", { url: this.viewerServer.url });
+      } catch (error) {
+        this.emit("error", { message: `3D viewer could not start: ${error.message}` });
+      }
     });
 
     bot.on("move", () => this.publishPlayerState());
@@ -55,6 +64,8 @@ export class JavaAdapter {
       this.emit("error", { message: error.message });
     });
     bot.on("end", reason => {
+      this.viewerServer?.close();
+      this.viewerServer = null;
       this.connected = false;
       this.bot = null;
       this.emit("connection_state", { state: "disconnected", reason: String(reason ?? "") });
@@ -142,6 +153,8 @@ export class JavaAdapter {
     if (!this.bot) return;
     this.bot.clearControlStates();
     this.bot.pathfinder?.setGoal(null);
+    this.viewerServer?.close();
+    this.viewerServer = null;
     this.bot.quit("NEXORA BOT disconnected");
     this.bot = null;
     this.connected = false;

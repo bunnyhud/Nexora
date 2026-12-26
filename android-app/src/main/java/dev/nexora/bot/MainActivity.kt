@@ -14,6 +14,8 @@ import android.widget.ScrollView
 import android.widget.Spinner
 import android.widget.TextView
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import org.json.JSONObject
@@ -132,8 +134,16 @@ class MainActivity : Activity() {
             setBackgroundColor(Color.rgb(17, 20, 24))
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
+            settings.allowFileAccess = false
+            settings.allowContentAccess = false
+            settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
             webChromeClient = WebChromeClient()
-            webViewClient = WebViewClient()
+            webViewClient = object : WebViewClient() {
+                override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                    val scheme = request.url.scheme
+                    return scheme != "http" && scheme != "https"
+                }
+            }
             loadData(
                 "<html><body style='background:#111418;color:#9ba3ad;font-family:sans-serif;display:grid;place-items:center;height:100vh;text-align:center'><div><h2>МИР НЕ ПОДКЛЮЧЁН</h2><p>Ожидание камеры бота...</p></div></body></html>",
                 "text/html",

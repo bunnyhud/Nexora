@@ -2,7 +2,7 @@
 
 ## Product shape
 
-The Android app is the operator console. The bot runtime owns the Minecraft protocol connection and emits normalized state updates. A renderer in the Android app consumes those updates to display a continuously updated first-person scene.
+The Android app is the operator console. The bot runtime owns the Minecraft protocol connection and emits normalized state updates. The Android app embeds an authenticated WebView for the Java Edition 3D viewer. The bot runtime supplies the live world and entity updates to that viewer.
 
 ```text
 Minecraft Java server  <->  Java protocol adapter  \

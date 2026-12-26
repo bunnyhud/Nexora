@@ -4,7 +4,8 @@ import {
   parseMessage,
   validateCommand,
   validateConnect,
-  validateControl
+  validateControl,
+  validateChat
 } from "../src/protocol.js";
 
 test("parses valid JSON messages", () => {
@@ -82,4 +83,12 @@ test("rejects non-numeric autonomous movement coordinates", () => {
     y: 64,
     z: 8
   });
+});
+
+
+test("validates bounded outbound chat messages", () => {
+  assert.deepEqual(validateChat({ message: " hello " }), { message: "hello" });
+  assert.throws(() => validateChat({ message: "" }));
+  assert.throws(() => validateChat({ message: "x".repeat(257) }));
+  assert.throws(() => validateChat({ message: 123 }));
 });

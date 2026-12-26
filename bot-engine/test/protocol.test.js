@@ -68,5 +68,5 @@ test("accepts bounded camera look deltas", () => {
     lookPitch: -12
   });
   assert.throws(() => validateControl({ lookYaw: 31 }));
-  assert.throws(() => validateControl({ lookPitch: Number.POSITIVE_INFINITY }));
+  assert.throws(() => validateControl({ lookPitch: "Infinity" }));
 });

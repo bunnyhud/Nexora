@@ -19,6 +19,11 @@ export class JavaAdapter {
       port: settings.port,
       username: settings.username,
       auth: "microsoft",
+      onMsaCode: data => this.emit("auth_code", {
+        userCode: data.user_code,
+        verificationUri: data.verification_uri,
+        expiresIn: data.expires_in
+      }),
       version: settings.version,
       profilesFolder: ".nexora-bot/profiles"
     });

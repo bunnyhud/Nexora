@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
+import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.EditText
@@ -99,6 +100,15 @@ class MainActivity : Activity() {
             )
         }
         connectionPanel.addView(editionSelector, matchWidth(44))
+        editionSelector.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                if (::serverPortInput.isInitialized) {
+                    serverPortInput.setText(if (position == 0) "25565" else "19132")
+                }
+            }
+
+            override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+        }
 
         serverHostInput = textInput("Server address").also {
             connectionPanel.addView(it, matchWidth(48))
@@ -121,6 +131,12 @@ class MainActivity : Activity() {
 
         connectionPanel.addView(actionButton("Подключить BOT ENGINE").apply {
             setOnClickListener { connectToEngine() }
+        }, matchWidth(48))
+        connectionPanel.addView(TextView(this).apply {
+            text = "Bedrock: авторизация и базовое состояние. Ручное движение и 3D-камера Bedrock ещё разрабатываются."
+            textSize = 11f
+            setTextColor(mutedColor)
+            setPadding(0, 8, 0, 8)
         }, matchWidth(48))
         connectionPanel.addView(actionButton("Отключить бота").apply {
             setOnClickListener {

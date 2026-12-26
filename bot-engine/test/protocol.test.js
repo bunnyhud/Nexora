@@ -61,3 +61,12 @@ test("validates only supported autonomous commands", () => {
   assert.throws(() => validateCommand({ name: "move_to", x: "NaN", y: 0, z: 0 }));
   assert.throws(() => validateCommand({ name: "unknown" }));
 });
+
+test("accepts bounded camera look deltas", () => {
+  assert.deepEqual(validateControl({ lookYaw: 15, lookPitch: -12 }), {
+    lookYaw: 15,
+    lookPitch: -12
+  });
+  assert.throws(() => validateControl({ lookYaw: 31 }));
+  assert.throws(() => validateControl({ lookPitch: Number.POSITIVE_INFINITY }));
+});

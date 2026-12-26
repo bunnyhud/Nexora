@@ -300,7 +300,7 @@ class MainActivity : Activity() {
 
     private fun textInput(hintText: String) = EditText(this).apply {
         hint = hintText
-        singleLine = true
+        isSingleLine = true
         textSize = 13f
         setTextColor(Color.WHITE)
         setHintTextColor(mutedColor)

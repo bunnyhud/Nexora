@@ -11,7 +11,7 @@ The product goal is a single mobile control center with:
 
 ## Development status
 
-This repository currently contains the initial architecture and Android application scaffold. It is not yet a working Minecraft bot and does not connect to game servers.
+The repository now contains an early Android control app and Node.js bot runtime. Java Edition has a first Mineflayer connection path, manual movement, basic pathfinder tasks and an authenticated live 3D viewer. Bedrock has a separate authenticated protocol connection path, but manual control, state normalization and world rendering are still incomplete. The complete system has not yet been validated against a live server or physical Android device.
 
 ## Architecture
 

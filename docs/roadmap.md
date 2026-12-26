@@ -11,7 +11,7 @@ Work is organized into two passes: a functional foundation across all areas, the
 5. Manual control command path and acknowledgement.
 6. Normalized player state: position, health, food, inventory and chat.
 7. Chunk/block/entity event pipeline.
-8. First 3D world-view prototype with explicit unknown/unloaded regions.
+8. Java Edition authenticated 3D viewer prototype; then Bedrock world-view adapter with explicit unknown/unloaded regions.
 9. Basic autonomous tasks: follow, stop, move to coordinates and collect a configured block where supported.
 10. End-to-end local-network tests and diagnostics.
 

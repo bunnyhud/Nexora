@@ -28,6 +28,12 @@ Work is organized into two passes: a functional foundation across all areas, the
 9. Accessibility, localization and error reporting.
 10. Release signing, documentation and a verified 1.0.0 release.
 
+## Current implementation notes
+
+- Java Edition has manual controls, basic pathfinder tasks, inventory/state events, and an authenticated 3D world viewer.
+- Bedrock Edition currently has Microsoft authentication, connection/state/inventory/chat events, and outbound chat. Manual movement, autonomous navigation, and 3D chunk rendering remain incomplete until a version-aware physics and chunk pipeline is integrated.
+- Both editions now expose outbound chat through the shared Android control panel.
+
 ## Acceptance gates
 
 A feature is not complete because a screen or button exists. It must be connected to a real bot runtime and tested against a compatible Minecraft server. A release requires successful end-to-end tests for both editions and a real Android device test.

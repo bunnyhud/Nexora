@@ -28,6 +28,10 @@ class MainActivity : Activity() {
     private lateinit var serverHostInput: EditText
     private lateinit var serverPortInput: EditText
     private lateinit var usernameInput: EditText
+    private lateinit var targetPlayerInput: EditText
+    private lateinit var coordinateXInput: EditText
+    private lateinit var coordinateYInput: EditText
+    private lateinit var coordinateZInput: EditText
     private lateinit var versionInput: EditText
     private lateinit var editionSelector: Spinner
 
@@ -100,6 +104,9 @@ class MainActivity : Activity() {
         usernameInput = textInput("Microsoft account profile name").also {
             connectionPanel.addView(it, matchWidth(48))
         }
+        targetPlayerInput = textInput("Игрок для Follow").also {
+            connectionPanel.addView(it, matchWidth(48))
+        }
         versionInput = textInput("Minecraft version (optional)").also {
             connectionPanel.addView(it, matchWidth(48))
         }
@@ -142,9 +149,48 @@ class MainActivity : Activity() {
         movement.addView(actionRow)
         controlPanel.addView(movement)
 
+        val lookRow = LinearLayout(this).apply { gravity = Gravity.CENTER }
+        lookRow.addView(actionButton("↶").apply {
+            setOnClickListener { sendLook(-15f, 0f) }
+        }, LinearLayout.LayoutParams(64, 44))
+        lookRow.addView(actionButton("↑").apply {
+            setOnClickListener { sendLook(0f, -15f) }
+        }, LinearLayout.LayoutParams(64, 44))
+        lookRow.addView(actionButton("↓").apply {
+            setOnClickListener { sendLook(0f, 15f) }
+        }, LinearLayout.LayoutParams(64, 44))
+        lookRow.addView(actionButton("↷").apply {
+            setOnClickListener { sendLook(15f, 0f) }
+        }, LinearLayout.LayoutParams(64, 44))
+        controlPanel.addView(lookRow)
+
+        val coordinateRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        coordinateXInput = textInput("X").apply { inputType = 8194 }
+        coordinateYInput = textInput("Y").apply { inputType = 8194 }
+        coordinateZInput = textInput("Z").apply { inputType = 8194 }
+        coordinateRow.addView(coordinateXInput, LinearLayout.LayoutParams(0, 46, 1f))
+        coordinateRow.addView(coordinateYInput, LinearLayout.LayoutParams(0, 46, 1f))
+        coordinateRow.addView(coordinateZInput, LinearLayout.LayoutParams(0, 46, 1f))
+        controlPanel.addView(coordinateRow)
+
+        controlPanel.addView(actionButton("Идти к координатам").apply {
+            setOnClickListener {
+                val x = coordinateXInput.text.toString().toDoubleOrNull()
+                val y = coordinateYInput.text.toString().toDoubleOrNull()
+                val z = coordinateZInput.text.toString().toDoubleOrNull()
+                if (x == null || y == null || z == null) {
+                    updateStatus("Введи корректные X, Y и Z")
+                } else {
+                    botConnection?.sendCommand(
+                        JSONObject().put("name", "move_to").put("x", x).put("y", y).put("z", z)
+                    )
+                }
+            }
+        }, matchWidth(44))
+
         val taskRow = LinearLayout(this).apply { gravity = Gravity.CENTER }
         taskRow.addView(actionButton("Следовать").apply {
-            setOnClickListener { sendCommand("follow_player", "player" to usernameInput.text.toString()) }
+            setOnClickListener { sendCommand("follow_player", "player" to targetPlayerInput.text.toString()) }
         }, LinearLayout.LayoutParams(0, 48, 1f))
         taskRow.addView(actionButton("Стоп").apply {
             setOnClickListener { sendCommand("stop") }
@@ -201,6 +247,10 @@ class MainActivity : Activity() {
         }
         botConnection?.connect(engineUrl, token, settings)
         updateStatus("Подключение к BOT ENGINE...")
+    }
+
+    private fun sendLook(yaw: Float, pitch: Float) {
+        botConnection?.sendControl(JSONObject().put("lookYaw", yaw).put("lookPitch", pitch))
     }
 
     private fun sendCommand(name: String, vararg values: Pair<String, String>) {

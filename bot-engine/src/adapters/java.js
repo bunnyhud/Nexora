@@ -90,7 +90,14 @@ export class JavaAdapter {
     };
 
     for (const [key, state] of Object.entries(controls)) {
+      if (key === "lookYaw" || key === "lookPitch") continue;
       this.bot.setControlState(aliases[key], state);
+    }
+
+    if ("lookYaw" in controls || "lookPitch" in controls) {
+      const yaw = this.bot.entity.yaw + (controls.lookYaw ?? 0) * Math.PI / 180;
+      const pitch = this.bot.entity.pitch + (controls.lookPitch ?? 0) * Math.PI / 180;
+      this.bot.look(yaw, pitch, true);
     }
   }
 

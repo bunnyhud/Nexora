@@ -221,6 +221,8 @@ class MainActivity : Activity() {
                 val z = coordinateZInput.text.toString().toDoubleOrNull()
                 if (x == null || y == null || z == null) {
                     updateStatus("Введи корректные X, Y и Z")
+                } else if (editionSelector.selectedItemPosition == 1) {
+                    updateStatus("Автономное движение Bedrock пока разрабатывается")
                 } else {
                     botConnection?.sendCommand(
                         JSONObject().put("name", "move_to").put("x", x).put("y", y).put("z", z)
@@ -245,8 +247,12 @@ class MainActivity : Activity() {
             setOnClickListener {
                 val message = chatInput.text.toString().trim()
                 if (message.isNotEmpty()) {
-                    botConnection?.sendChat(message)
-                    chatInput.text.clear()
+                    if (botConnection == null) {
+                        updateStatus("Сначала подключи BOT ENGINE")
+                    } else {
+                        botConnection?.sendChat(message)
+                        chatInput.text.clear()
+                    }
                 }
             }
         }, LinearLayout.LayoutParams(112, 46))
@@ -364,25 +370,41 @@ class MainActivity : Activity() {
     }
 
     private fun sendLook(yaw: Float, pitch: Float) {
+        if (editionSelector.selectedItemPosition == 1) {
+            updateStatus("Поворот камеры Bedrock пока разрабатывается")
+            return
+        }
         botConnection?.sendControl(JSONObject().put("lookYaw", yaw).put("lookPitch", pitch))
     }
 
     private fun sendCommand(name: String, vararg values: Pair<String, String>) {
+        if (editionSelector.selectedItemPosition == 1) {
+            updateStatus("Автономные команды Bedrock пока разрабатываются")
+            return
+        }
         val command = JSONObject().put("name", name)
         values.forEach { (key, value) -> command.put(key, value) }
         botConnection?.sendCommand(command)
+    }
+
+    private fun sendManualControl(control: String, pressed: Boolean) {
+        if (editionSelector.selectedItemPosition == 1) {
+            updateStatus("Ручное управление Bedrock пока разрабатывается")
+            return
+        }
+        botConnection?.sendControl(JSONObject().put(control, pressed))
     }
 
     private fun holdButton(label: String, control: String) = actionButton(label).apply {
         setOnTouchListener { view, event ->
             when (event.action) {
                 MotionEvent.ACTION_DOWN -> {
-                    botConnection?.sendControl(JSONObject().put(control, true))
+                    sendManualControl(control, true)
                     view.isPressed = true
                     true
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                    botConnection?.sendControl(JSONObject().put(control, false))
+                    sendManualControl(control, false)
                     view.isPressed = false
                     true
                 }

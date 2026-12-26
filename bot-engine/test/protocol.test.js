@@ -31,9 +31,14 @@ test("validates Java Edition connection settings", () => {
   });
 });
 
-test("rejects Bedrock and invalid ports", () => {
+test("rejects Bedrock, missing edition and invalid ports", () => {
   assert.throws(() => validateConnect({
-    edition: "unsupported",
+    edition: "bedrock",
+    host: "localhost",
+    port: 25565,
+    username: "test"
+  }));
+  assert.throws(() => validateConnect({
     host: "localhost",
     port: 25565,
     username: "test"

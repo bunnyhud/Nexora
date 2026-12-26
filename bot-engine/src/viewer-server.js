@@ -24,7 +24,12 @@ function readCookie(header, name) {
     .split(";")
     .map(value => value.trim())
     .find(value => value.startsWith(name + "="));
-  return entry ? decodeURIComponent(entry.slice(name.length + 1)) : "";
+  if (!entry) return "";
+  try {
+    return decodeURIComponent(entry.slice(name.length + 1));
+  } catch {
+    return "";
+  }
 }
 
 export function createViewerServer(bot, {
@@ -39,6 +44,10 @@ export function createViewerServer(bot, {
 }) {
   if (!token || token.length < 24) {
     throw new Error("Viewer token must contain at least 24 characters");
+  }
+
+  if (!Number.isInteger(port) || port < 1 || port > 65_535) {
+    throw new Error("Viewer port is invalid");
   }
 
   if (host !== "127.0.0.1" && host !== "localhost" && (!certFile || !keyFile)) {
@@ -63,7 +72,7 @@ export function createViewerServer(bot, {
     const secure = Boolean(certFile && keyFile);
     response.setHeader(
       "Set-Cookie",
-      `nexora_viewer=${encodeURIComponent(token)}; HttpOnly; SameSite=Strict; Path=/; Max-Age=3600${secure ? "; Secure" : ""}`
+      `nexora_viewer=${encodeURIComponent(token)}; HttpOnly; SameSite=Strict; Path=/; Max-Age=86400${secure ? "; Secure" : ""}`
     );
     response.redirect(302, "/");
   });

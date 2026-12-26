@@ -13,6 +13,9 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Spinner
 import android.widget.TextView
+import android.webkit.WebChromeClient
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import org.json.JSONObject
 
 class MainActivity : Activity() {
@@ -23,6 +26,7 @@ class MainActivity : Activity() {
 
     private var botConnection: BotConnection? = null
     private lateinit var statusText: TextView
+    private lateinit var worldView: WebView
     private lateinit var engineUrlInput: EditText
     private lateinit var pairingTokenInput: EditText
     private lateinit var serverHostInput: EditText
@@ -124,14 +128,19 @@ class MainActivity : Activity() {
         }, matchWidth(44))
 
         controlPanel.addView(sectionTitle("ВИД ОТ ЛИЦА БОТА"))
-        val viewport = TextView(this).apply {
-            text = "МИР НЕ ПОДКЛЮЧЁН\n\nПосле подключения здесь появится\nпоток 3D-мира от позиции бота."
-            textSize = 16f
-            gravity = Gravity.CENTER
-            setTextColor(mutedColor)
+        worldView = WebView(this).apply {
             setBackgroundColor(Color.rgb(17, 20, 24))
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
+            webChromeClient = WebChromeClient()
+            webViewClient = WebViewClient()
+            loadData(
+                "<html><body style='background:#111418;color:#9ba3ad;font-family:sans-serif;display:grid;place-items:center;height:100vh;text-align:center'><div><h2>МИР НЕ ПОДКЛЮЧЁН</h2><p>Ожидание камеры бота...</p></div></body></html>",
+                "text/html",
+                "UTF-8"
+            )
         }
-        controlPanel.addView(viewport, LinearLayout.LayoutParams(-1, 0, 1f))
+        controlPanel.addView(worldView, LinearLayout.LayoutParams(-1, 0, 1f))
 
         controlPanel.addView(sectionTitle("РУЧНОЕ УПРАВЛЕНИЕ"))
         val movement = LinearLayout(this).apply {
@@ -241,6 +250,14 @@ class MainActivity : Activity() {
         botConnection?.close()
         botConnection = BotConnection { type, payload ->
             runOnUiThread {
+                if (type == "viewer_url") {
+                    val viewerUrl = payload.optString("url")
+                    if (viewerUrl.startsWith("http://127.0.0.1:") || viewerUrl.startsWith("https://")) {
+                        worldView.loadUrl(viewerUrl)
+                    } else {
+                        updateStatus("Viewer URL rejected: secure/local address required")
+                    }
+                }
                 val detail = if (type == "auth_code") {
                     "Code: ${payload.optString("userCode")} • ${payload.optString("verificationUri")}"
                 } else {
@@ -323,6 +340,7 @@ class MainActivity : Activity() {
     override fun onDestroy() {
         botConnection?.close()
         botConnection = null
+        if (::worldView.isInitialized) worldView.destroy()
         super.onDestroy()
     }
 }

@@ -19,6 +19,6 @@ The engine prints a fresh pairing token at startup when none is configured. Keep
 - The Android app does not yet start or supervise the Node.js engine itself.
 - The current Bedrock adapter can initiate the authenticated protocol connection and receive basic events, but manual movement, player-state normalization and autonomous navigation are not implemented for Bedrock.
 - The Java adapter currently has the first manual movement and pathfinder commands.
-- The continuous 3D viewer is not integrated yet. It requires a protected viewer transport before it is safe to expose beyond the local device.
+- Java Edition now starts an authenticated Prismarine 3D viewer after spawn and sends its URL to the Android WebView. The viewer is protected by a short-lived HttpOnly cookie and uses HTTPS for remote binding. Bedrock world rendering is not implemented yet.
 - LAN access from another device requires a TLS certificate and key configured on the engine. Do not expose a plain WebSocket listener to an untrusted network.
 - Use only accounts and servers you are authorized to access. Authentication must follow the official Microsoft/Xbox/Minecraft flow.

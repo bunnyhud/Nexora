@@ -81,6 +81,10 @@ class BotConnection(
         send(JSONObject().put("type", "control").put("payload", controls))
     }
 
+    fun sendChat(message: String) {
+        send(JSONObject().put("type", "chat").put("payload", JSONObject().put("message", message)))
+    }
+
     fun sendCommand(command: JSONObject) {
         send(JSONObject().put("type", "command").put("payload", command))
     }

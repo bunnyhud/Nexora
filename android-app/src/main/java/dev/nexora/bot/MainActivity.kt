@@ -75,7 +75,9 @@ class MainActivity : Activity() {
         columns.addView(controlPanel, LinearLayout.LayoutParams(0, -1, 6f))
 
         connectionPanel.addView(sectionTitle("BOT ENGINE"))
-        engineUrlInput = textInput("WebSocket URL (wss://...)").also {
+        engineUrlInput = textInput("WebSocket URL (wss://...)").apply {
+            setText("ws://127.0.0.1:8765")
+        }.also {
             connectionPanel.addView(it, matchWidth(48))
         }
         pairingTokenInput = textInput("Pairing token").also {
@@ -101,7 +103,7 @@ class MainActivity : Activity() {
         }.also {
             connectionPanel.addView(it, matchWidth(48))
         }
-        usernameInput = textInput("Microsoft account profile name").also {
+        usernameInput = textInput("Microsoft account email / profile").also {
             connectionPanel.addView(it, matchWidth(48))
         }
         targetPlayerInput = textInput("Игрок для Follow").also {

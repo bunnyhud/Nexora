@@ -241,8 +241,10 @@ class MainActivity : Activity() {
         botConnection?.close()
         botConnection = BotConnection { type, payload ->
             runOnUiThread {
-                val detail = payload.optString("state").ifBlank {
-                    payload.optString("message")
+                val detail = if (type == "auth_code") {
+                    "Code: ${payload.optString("userCode")} • ${payload.optString("verificationUri")}"
+                } else {
+                    payload.optString("state").ifBlank { payload.optString("message") }
                 }
                 updateStatus("$type${if (detail.isNotBlank()) ": $detail" else ""}")
             }

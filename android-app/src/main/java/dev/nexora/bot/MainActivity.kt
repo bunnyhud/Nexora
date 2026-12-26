@@ -141,7 +141,8 @@ class MainActivity : Activity() {
             webViewClient = object : WebViewClient() {
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                     val scheme = request.url.scheme
-                    return scheme != "http" && scheme != "https"
+                    val currentHost = android.net.Uri.parse(view.url).host
+                    return (scheme != "http" && scheme != "https") || request.url.host != currentHost
                 }
             }
             loadData(

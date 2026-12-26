@@ -219,7 +219,7 @@ class MainActivity : Activity() {
         val username = usernameInput.text.toString().trim()
 
         if (!(engineUrl.startsWith("wss://") || engineUrl.startsWith("ws://")) ||
-            token.length < 24 || host.isBlank() || port !in 1..65535 || username.isBlank()
+            token.length < 24 || host.isBlank() || port == null || port !in 1..65535 || username.isBlank()
         ) {
             updateStatus("Проверь URL, pairing token, адрес, порт и имя профиля")
             return

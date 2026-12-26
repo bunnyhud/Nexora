@@ -26,6 +26,8 @@ const CONTROL_KEYS = new Set([
   "sprint"
 ]);
 
+const LOOK_KEYS = new Set(["lookYaw", "lookPitch"]);
+
 export function parseMessage(raw) {
   if (typeof raw !== "string" || raw.length > 16_384) {
     throw new Error("Message is invalid or too large");
@@ -92,6 +94,16 @@ export function validateControl(payload) {
         throw new Error(`Control '${key}' must be boolean`);
       }
       controls[key] = payload[key];
+    }
+  }
+
+  for (const key of LOOK_KEYS) {
+    if (key in payload) {
+      const value = Number(payload[key]);
+      if (!Number.isFinite(value) || Math.abs(value) > 30) {
+        throw new Error(`Control '${key}' must be a finite number between -30 and 30`);
+      }
+      controls[key] = value;
     }
   }
 

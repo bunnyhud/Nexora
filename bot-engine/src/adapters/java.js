@@ -45,7 +45,10 @@ export class JavaAdapter {
       this.emit("connection_state", { state: "spawned", edition: "java", version: bot.version });
       this.publishPlayerState();
       try {
-        this.viewerServer = createViewerServer(bot, this.viewerOptions);
+        this.viewerServer = createViewerServer(bot, {
+          ...this.viewerOptions,
+          onError: error => this.emit("error", { message: `3D viewer failed: ${error.message}` })
+        });
         this.emit("viewer_url", { url: this.viewerServer.url });
       } catch (error) {
         this.emit("error", { message: `3D viewer could not start: ${error.message}` });

@@ -1,6 +1,8 @@
 import mineflayer from "mineflayer";
 import minecraftData from "minecraft-data";
-import { pathfinder, Movements, goals } from "mineflayer-pathfinder";
+import pathfinderPackage from "mineflayer-pathfinder";
+
+const { pathfinder, Movements, goals } = pathfinderPackage;
 import { createViewerServer } from "../viewer-server.js";
 
 export class JavaAdapter {

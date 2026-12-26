@@ -10,7 +10,8 @@ import {
   parseMessage,
   validateCommand,
   validateConnect,
-  validateControl
+  validateControl,
+  validateChat
 } from "./protocol.js";
 
 function isLoopback(host) {
@@ -115,6 +116,12 @@ export function createBotServer({
         if (message.type === MESSAGE_TYPES.CONTROL) {
           if (!adapter) throw new Error("Connect a bot first");
           adapter.setControls(validateControl(message.payload));
+          return;
+        }
+
+        if (message.type === MESSAGE_TYPES.CHAT) {
+          if (!adapter) throw new Error("Connect a bot first");
+          adapter.sendChat(validateChat(message.payload).message);
           return;
         }
 

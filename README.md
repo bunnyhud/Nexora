@@ -1,17 +1,17 @@
 # NEXORA BOT
 
-NEXORA BOT is an Android companion for controlling Minecraft Java Edition and Bedrock Edition bots.
+NEXORA BOT is an Android companion for controlling Minecraft Java Edition bots.
 
 The product goal is a single mobile control center with:
 - manual movement and camera controls;
 - autonomous, user-configured tasks;
 - a continuous first-person world view reconstructed from bot world data;
 - inventory, health, position, chat and connection status;
-- separate protocol adapters for Java and Bedrock.
+- a dedicated Java Edition protocol adapter.
 
 ## Development status
 
-The repository now contains an early Android control app and Node.js bot runtime. Java Edition has a first Mineflayer connection path, manual movement, basic pathfinder tasks and an authenticated live 3D viewer. Bedrock has a separate authenticated protocol connection path, but manual control, state normalization and world rendering are still incomplete. The complete system has not yet been validated against a live server or physical Android device.
+The repository now contains an early Android control app and Node.js bot runtime. Java Edition has a first Mineflayer connection path, manual movement, basic pathfinder tasks and an authenticated live 3D viewer. Bedrock Edition is out of scope. The complete system has not yet been validated against a live server or physical Android device.
 
 ## Architecture
 

@@ -1,11 +1,11 @@
 # Running NEXORA BOT engine
 
-The Android app is the operator console. The Node.js engine currently runs as a separate process.
+NEXORA BOT supports Minecraft Java Edition only. The Android app is the operator console; the Node.js engine currently runs as a separate process.
 
 ## Local development on one Android device
 
 1. Install Termux from its official F-Droid or GitHub distribution.
-2. Install Node.js LTS in Termux.
+2. Install a compatible Node.js runtime in Termux.
 3. Clone this repository and enter `bot-engine/`.
 4. Run `npm install`.
 5. Start with `NEXORA_HOST=127.0.0.1 npm start`.
@@ -14,11 +14,22 @@ The Android app is the operator console. The Node.js engine currently runs as a 
 
 The engine prints a fresh pairing token at startup when none is configured. Keep it private. Do not share it in screenshots or chats.
 
-## Important limitations
+## Connect to a Java server
+
+In the Android app, enter:
+- The bot engine WebSocket URL.
+- The pairing token printed by the engine.
+- The Minecraft Java server address and port (normally 25565).
+- The Microsoft account profile name used for the bot.
+- An optional Minecraft Java version, if the server requires an explicit version.
+
+The bot runtime uses Mineflayer. Online-mode authentication must follow the supported Microsoft account flow. Keep any account sign-in and device codes private.
+
+## Current limitations
 
 - The Android app does not yet start or supervise the Node.js engine itself.
-- The current Bedrock adapter can initiate the authenticated protocol connection and receive basic events, but manual movement, player-state normalization and autonomous navigation are not implemented for Bedrock.
-- The Java adapter currently has the first manual movement and pathfinder commands.
-- Java Edition now starts an authenticated Prismarine 3D viewer after spawn and sends its URL to the Android WebView. The viewer is protected by a short-lived HttpOnly cookie and uses HTTPS for remote binding. Bedrock world rendering is not implemented yet.
+- Java Edition has the current connection path, manual controls, camera look, chat, player-state and inventory events, basic pathfinder tasks, and an authenticated 3D world viewer.
+- The 3D viewer reconstructs the world from bot world data; it is not a real pixel video feed.
+- Version compatibility and real-server behavior still require end-to-end testing.
 - LAN access from another device requires a TLS certificate and key configured on the engine. Do not expose a plain WebSocket listener to an untrusted network.
 - Use only accounts and servers you are authorized to access. Authentication must follow the official Microsoft/Xbox/Minecraft flow.

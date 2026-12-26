@@ -4,7 +4,6 @@ import { readFileSync } from "node:fs";
 import { isIP } from "node:net";
 import { WebSocketServer, WebSocket } from "ws";
 import { JavaAdapter } from "./adapters/java.js";
-import { BedrockAdapter } from "./adapters/bedrock.js";
 import {
   MESSAGE_TYPES,
   parseMessage,
@@ -93,16 +92,14 @@ export function createBotServer({
         if (message.type === MESSAGE_TYPES.CONNECT) {
           const settings = validateConnect(message.payload);
           disconnectActive();
-          adapter = settings.edition === "java"
-            ? new JavaAdapter(emit, {
-                host,
-                port: Number(process.env.NEXORA_VIEWER_PORT ?? 3007),
-                token,
-                publicHost: process.env.NEXORA_PUBLIC_HOST ?? (host === "0.0.0.0" ? "" : host),
-                certFile,
-                keyFile
-              })
-            : new BedrockAdapter(emit);
+          adapter = new JavaAdapter(emit, {
+            host,
+            port: Number(process.env.NEXORA_VIEWER_PORT ?? 3007),
+            token,
+            publicHost: process.env.NEXORA_PUBLIC_HOST ?? (host === "0.0.0.0" ? "" : host),
+            certFile,
+            keyFile
+          });
           await adapter.connect(settings);
           return;
         }

@@ -5,6 +5,8 @@ export class BedrockAdapter {
     this.emit = emit;
     this.client = null;
     this.connected = false;
+    this.runtimeEntityId = null;
+    this.playerState = null;
   }
 
   async connect(settings) {
@@ -34,9 +36,68 @@ export class BedrockAdapter {
       this.emit("connection_state", { state: "authenticated", edition: "bedrock" });
     });
 
+    client.on("start_game", packet => {
+      this.runtimeEntityId = packet.runtime_entity_id ?? packet.entity_id ?? null;
+      const position = packet.player_position ?? packet.position;
+      if (!position) return;
+
+      this.playerState = {
+        x: Number(position.x ?? 0),
+        y: Number(position.y ?? 0),
+        z: Number(position.z ?? 0),
+        yaw: Number(packet.rotation?.y ?? packet.yaw ?? 0),
+        pitch: Number(packet.rotation?.x ?? packet.pitch ?? 0),
+        health: null,
+        food: null,
+        dimension: String(packet.dimension ?? "unknown")
+      };
+      this.publishPlayerState();
+    });
+
     client.on("spawn", () => {
       this.connected = true;
       this.emit("connection_state", { state: "spawned", edition: "bedrock" });
+      this.publishPlayerState();
+    });
+
+    client.on("move_player", packet => {
+      if (
+        this.runtimeEntityId !== null &&
+        String(packet.runtime_entity_id) !== String(this.runtimeEntityId)
+      ) return;
+
+      const position = packet.position;
+      if (!position || !this.playerState) return;
+
+      this.playerState = {
+        ...this.playerState,
+        x: Number(position.x ?? this.playerState.x),
+        y: Number(position.y ?? this.playerState.y),
+        z: Number(position.z ?? this.playerState.z),
+        yaw: Number(packet.yaw ?? this.playerState.yaw),
+        pitch: Number(packet.pitch ?? this.playerState.pitch)
+      };
+      this.publishPlayerState();
+    });
+
+    client.on("set_health", packet => {
+      if (!this.playerState) return;
+      this.playerState.health = Number(packet.health);
+      this.publishPlayerState();
+    });
+
+    client.on("inventory_content", packet => {
+      const items = Array.isArray(packet.input) ? packet.input : packet.items;
+      if (!Array.isArray(items)) return;
+
+      this.emit("inventory", {
+        windowId: packet.window_id,
+        items: items.map((item, slot) => ({
+          slot,
+          name: String(item?.name ?? item?.network_id ?? "empty"),
+          count: Number(item?.count ?? 0)
+        }))
+      });
     });
 
     client.on("text", packet => {
@@ -57,12 +118,19 @@ export class BedrockAdapter {
     client.on("close", () => {
       this.connected = false;
       this.client = null;
+      this.runtimeEntityId = null;
+      this.playerState = null;
       this.emit("connection_state", { state: "disconnected", edition: "bedrock" });
     });
   }
 
+  publishPlayerState() {
+    if (!this.playerState) return;
+    this.emit("player_state", { ...this.playerState });
+  }
+
   setControls() {
-    throw new Error("Bedrock movement controls are not implemented yet");
+    throw new Error("Bedrock manual movement is not implemented yet");
   }
 
   async runCommand() {
@@ -74,5 +142,7 @@ export class BedrockAdapter {
     this.client.close();
     this.client = null;
     this.connected = false;
+    this.runtimeEntityId = null;
+    this.playerState = null;
   }
 }

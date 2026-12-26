@@ -19,6 +19,11 @@ export class BedrockAdapter {
       version: settings.version,
       offline: false,
       profilesFolder: ".nexora-bot/profiles",
+      onMsaCode: data => this.emit("auth_code", {
+        userCode: data.user_code,
+        verificationUri: data.verification_uri,
+        expiresIn: data.expires_in
+      }),
       conLog: null
     });
 

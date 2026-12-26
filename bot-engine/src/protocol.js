@@ -110,6 +110,23 @@ export function validateControl(payload) {
   return controls;
 }
 
+export function validateChat(payload) {
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+    throw new Error("Chat payload is invalid");
+  }
+
+  if (typeof payload.message !== "string") {
+    throw new Error("Chat message must be text");
+  }
+
+  const message = payload.message.trim();
+  if (!message || message.length > 256) {
+    throw new Error("Chat message must contain 1 to 256 characters");
+  }
+
+  return { message };
+}
+
 export function validateCommand(payload) {
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
     throw new Error("Command is invalid");

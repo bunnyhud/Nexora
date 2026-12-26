@@ -1,0 +1,137 @@
+import mineflayer from "mineflayer";
+import minecraftData from "minecraft-data";
+import { pathfinder, Movements, goals } from "mineflayer-pathfinder";
+
+export class JavaAdapter {
+  constructor(emit) {
+    this.emit = emit;
+    this.bot = null;
+    this.connected = false;
+  }
+
+  async connect(settings) {
+    if (this.bot) {
+      throw new Error("A bot session is already active");
+    }
+
+    const bot = mineflayer.createBot({
+      host: settings.host,
+      port: settings.port,
+      username: settings.username,
+      auth: "microsoft",
+      version: settings.version,
+      profilesFolder: ".nexora-bot/profiles"
+    });
+
+    this.bot = bot;
+    bot.loadPlugin(pathfinder);
+
+    bot.on("login", () => {
+      this.connected = true;
+      this.emit("connection_state", { state: "authenticated", edition: "java" });
+    });
+
+    bot.once("spawn", () => {
+      const data = minecraftData(bot.version);
+      bot.pathfinder.setMovements(new Movements(bot, data));
+      this.emit("connection_state", { state: "spawned", edition: "java", version: bot.version });
+      this.publishPlayerState();
+    });
+
+    bot.on("move", () => this.publishPlayerState());
+    bot.on("health", () => this.publishPlayerState());
+    bot.on("chat", (username, message) => {
+      this.emit("chat", { username, message: String(message).slice(0, 2048) });
+    });
+    bot.on("kicked", reason => {
+      this.emit("connection_state", { state: "kicked", reason: String(reason).slice(0, 1024) });
+    });
+    bot.on("error", error => {
+      this.emit("error", { message: error.message });
+    });
+    bot.on("end", reason => {
+      this.connected = false;
+      this.bot = null;
+      this.emit("connection_state", { state: "disconnected", reason: String(reason ?? "") });
+    });
+
+    this.emit("connection_state", { state: "connecting", edition: "java" });
+  }
+
+  publishPlayerState() {
+    const entity = this.bot?.entity;
+    if (!entity) return;
+
+    this.emit("player_state", {
+      x: entity.position.x,
+      y: entity.position.y,
+      z: entity.position.z,
+      yaw: entity.yaw,
+      pitch: entity.pitch,
+      health: this.bot.health,
+      food: this.bot.food,
+      dimension: this.bot.game?.dimension ?? "unknown"
+    });
+  }
+
+  setControls(controls) {
+    if (!this.bot || !this.connected) {
+      throw new Error("Java bot is not in the world");
+    }
+
+    const aliases = {
+      forward: "forward",
+      back: "back",
+      left: "left",
+      right: "right",
+      jump: "jump",
+      sneak: "sneak",
+      sprint: "sprint"
+    };
+
+    for (const [key, state] of Object.entries(controls)) {
+      this.bot.setControlState(aliases[key], state);
+    }
+  }
+
+  async runCommand(command) {
+    if (!this.bot || !this.connected) {
+      throw new Error("Java bot is not in the world");
+    }
+
+    if (command.name === "stop") {
+      this.bot.clearControlStates();
+      this.bot.pathfinder.setGoal(null);
+      this.emit("task_state", { state: "stopped" });
+      return;
+    }
+
+    if (command.name === "follow_player") {
+      const target = this.bot.players[command.player]?.entity;
+      if (!target) throw new Error("Target player is not visible");
+
+      this.bot.pathfinder.setGoal(new goals.GoalFollow(target, 2), true);
+      this.emit("task_state", { state: "following", player: command.player });
+      return;
+    }
+
+    if (command.name === "move_to") {
+      this.bot.pathfinder.setGoal(new goals.GoalNear(command.x, command.y, command.z, 1));
+      this.emit("task_state", {
+        state: "moving_to",
+        x: command.x,
+        y: command.y,
+        z: command.z
+      });
+    }
+  }
+
+  disconnect() {
+    if (!this.bot) return;
+    this.bot.clearControlStates();
+    this.bot.pathfinder?.setGoal(null);
+    this.bot.quit("NEXORA BOT disconnected");
+    this.bot = null;
+    this.connected = false;
+  }
+}

@@ -46,6 +46,11 @@ export class JavaAdapter {
       bot.pathfinder.setMovements(new Movements(bot, data));
       this.emit("connection_state", { state: "spawned", edition: "java", version: bot.version });
       this.publishPlayerState();
+      this.publishInventory();
+      bot.inventory.on("updateSlot", () => this.publishInventory());
+      bot.inventory.on("updateWindow", () => this.publishInventory());
+      bot.on("goal_reached", () => this.emit("task_state", { state: "completed" }));
+      bot.on("path_reset", reason => this.emit("task_state", { state: "path_reset", reason: String(reason) }));
       try {
         this.viewerServer = createViewerServer(bot, {
           ...this.viewerOptions,
@@ -94,6 +99,18 @@ export class JavaAdapter {
       health: this.bot.health,
       food: this.bot.food,
       dimension: this.bot.game?.dimension ?? "unknown"
+    });
+  }
+
+  publishInventory() {
+    if (!this.bot?.inventory) return;
+    this.emit("inventory", {
+      items: this.bot.inventory.items().map(item => ({
+        slot: item.slot,
+        name: item.name,
+        count: item.count,
+        displayName: item.displayName
+      }))
     });
   }
 

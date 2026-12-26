@@ -29,6 +29,8 @@ class MainActivity : Activity() {
 
     private var botConnection: BotConnection? = null
     private lateinit var statusText: TextView
+    private lateinit var playerStateText: TextView
+    private lateinit var inventoryText: TextView
     private lateinit var worldView: WebView
     private lateinit var engineUrlInput: EditText
     private lateinit var pairingTokenInput: EditText
@@ -243,6 +245,22 @@ class MainActivity : Activity() {
         }
         controlPanel.addView(statusText, matchWidth(30))
 
+        playerStateText = TextView(this).apply {
+            text = "Игрок: нет данных"
+            textSize = 12f
+            setTextColor(Color.WHITE)
+            setPadding(0, 4, 0, 4)
+        }
+        controlPanel.addView(playerStateText, matchWidth(28))
+
+        inventoryText = TextView(this).apply {
+            text = "Инвентарь: нет данных"
+            textSize = 11f
+            setTextColor(mutedColor)
+            maxLines = 2
+        }
+        controlPanel.addView(inventoryText, matchWidth(44))
+
         return ScrollView(this).apply {
             isFillViewport = true
             addView(content)
@@ -277,6 +295,36 @@ class MainActivity : Activity() {
         botConnection?.close()
         botConnection = BotConnection { type, payload ->
             runOnUiThread {
+                when (type) {
+                    "player_state" -> {
+                        playerStateText.text = String.format(
+                            java.util.Locale.US,
+                            "XYZ: %.1f / %.1f / %.1f  •  HP: %s  •  Food: %s  •  %s",
+                            payload.optDouble("x"),
+                            payload.optDouble("y"),
+                            payload.optDouble("z"),
+                            payload.opt("health").toString(),
+                            payload.opt("food").toString(),
+                            payload.optString("dimension", "unknown")
+                        )
+                    }
+                    "inventory" -> {
+                        val items = payload.optJSONArray("items")
+                        val labels = mutableListOf<String>()
+                        if (items != null) {
+                            for (index in 0 until items.length()) {
+                                val item = items.optJSONObject(index) ?: continue
+                                val count = item.optInt("count")
+                                if (count > 0) labels.add("${item.optString("name")} ×$count")
+                            }
+                        }
+                        inventoryText.text = if (labels.isEmpty()) {
+                            "Инвентарь: пуст или не получен"
+                        } else {
+                            "Инвентарь: " + labels.take(8).joinToString("  •  ")
+                        }
+                    }
+                }
                 if (type == "viewer_url") {
                     val viewerUrl = payload.optString("url")
                     if (viewerUrl.startsWith("http://127.0.0.1:") || viewerUrl.startsWith("https://")) {

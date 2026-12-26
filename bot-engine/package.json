@@ -14,6 +14,10 @@
     "bedrock-protocol": "3.62.0",
     "mineflayer": "4.39.1",
     "mineflayer-pathfinder": "2.4.5",
-    "ws": "8.18.3"
+    "ws": "8.18.3",
+    "compression": "1.7.4",
+    "express": "4.21.2",
+    "prismarine-viewer": "1.33.0",
+    "socket.io": "4.8.1"
   }
 }

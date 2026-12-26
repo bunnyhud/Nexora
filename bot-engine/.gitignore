@@ -1,0 +1,5 @@
+node_modules/
+.nexora-bot/
+.env
+*.pem
+*.key

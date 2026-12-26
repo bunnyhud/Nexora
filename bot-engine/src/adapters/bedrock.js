@@ -21,6 +21,7 @@ export class BedrockAdapter {
       username: settings.username,
       version: settings.version,
       offline: false,
+      raknetBackend: "jsp-raknet",
       profilesFolder: ".nexora-bot/profiles",
       onMsaCode: data => this.emit("auth_code", {
         userCode: data.user_code,

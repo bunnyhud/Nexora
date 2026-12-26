@@ -110,6 +110,7 @@ test("Bedrock adapter ignores movement updates for other entities", async () => 
 test("Bedrock adapter sends chat through the protocol client", async () => {
   const client = new EventEmitter();
   const queued = [];
+  client.username = "test";
   client.queue = (name, packet) => queued.push({ name, packet });
   client.close = () => client.emit("close");
   const adapter = new BedrockAdapter(() => {}, () => client);
@@ -120,5 +121,10 @@ test("Bedrock adapter sends chat through the protocol client", async () => {
   assert.equal(queued[0].name, "text");
   assert.equal(queued[0].packet.message, "hello world");
   assert.equal(queued[0].packet.type, "chat");
+  assert.equal(queued[0].packet.category, "authored");
+  assert.equal(queued[0].packet.chat, "chat");
+  assert.equal(queued[0].packet.whisper, "whisper");
+  assert.equal(queued[0].packet.announcement, "announcement");
+  assert.equal(queued[0].packet.has_filtered_message, false);
   adapter.disconnect();
 });

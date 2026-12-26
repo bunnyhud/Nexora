@@ -1,8 +1,9 @@
 import bedrock from "bedrock-protocol";
 
 export class BedrockAdapter {
-  constructor(emit) {
+  constructor(emit, createClient = bedrock.createClient) {
     this.emit = emit;
+    this.createClient = createClient;
     this.client = null;
     this.connected = false;
     this.runtimeEntityId = null;
@@ -14,7 +15,7 @@ export class BedrockAdapter {
       throw new Error("A bot session is already active");
     }
 
-    const client = bedrock.createClient({
+    const client = this.createClient({
       host: settings.host,
       port: settings.port,
       username: settings.username,

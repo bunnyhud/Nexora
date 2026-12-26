@@ -1,0 +1,63 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  parseMessage,
+  validateCommand,
+  validateConnect,
+  validateControl
+} from "../src/protocol.js";
+
+test("parses valid JSON messages", () => {
+  assert.deepEqual(parseMessage('{"type":"ping"}'), { type: "ping" });
+});
+
+test("rejects oversized messages", () => {
+  assert.throws(() => parseMessage("x".repeat(16_385)), /too large/);
+});
+
+test("validates edition and connection settings", () => {
+  assert.deepEqual(validateConnect({
+    edition: "java",
+    host: "localhost",
+    port: "25565",
+    username: "test@example.com"
+  }), {
+    edition: "java",
+    host: "localhost",
+    port: 25565,
+    username: "test@example.com",
+    version: undefined
+  });
+});
+
+test("rejects unsupported editions and invalid ports", () => {
+  assert.throws(() => validateConnect({
+    edition: "unsupported",
+    host: "localhost",
+    port: 25565,
+    username: "test"
+  }));
+  assert.throws(() => validateConnect({
+    edition: "java",
+    host: "localhost",
+    port: 70_000,
+    username: "test"
+  }));
+});
+
+test("accepts only bounded control states", () => {
+  assert.deepEqual(validateControl({ forward: true, jump: false }), {
+    forward: true,
+    jump: false
+  });
+  assert.throws(() => validateControl({ forward: "yes" }));
+});
+
+test("validates only supported autonomous commands", () => {
+  assert.deepEqual(validateCommand({ name: "follow_player", player: "Alex" }), {
+    name: "follow_player",
+    player: "Alex"
+  });
+  assert.throws(() => validateCommand({ name: "move_to", x: "NaN", y: 0, z: 0 }));
+  assert.throws(() => validateCommand({ name: "unknown" }));
+});

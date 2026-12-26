@@ -69,4 +69,17 @@ test("accepts bounded camera look deltas", () => {
   });
   assert.throws(() => validateControl({ lookYaw: 31 }));
   assert.throws(() => validateControl({ lookPitch: "Infinity" }));
+  assert.throws(() => validateControl({ lookYaw: "15" }));
+  assert.throws(() => validateControl({ lookPitch: null }));
+});
+
+test("rejects non-numeric autonomous movement coordinates", () => {
+  assert.throws(() => validateCommand({ name: "move_to", x: "12", y: 64, z: 8 }));
+  assert.throws(() => validateCommand({ name: "move_to", x: null, y: 64, z: 8 }));
+  assert.deepEqual(validateCommand({ name: "move_to", x: 12, y: 64, z: 8 }), {
+    name: "move_to",
+    x: 12,
+    y: 64,
+    z: 8
+  });
 });

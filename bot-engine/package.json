@@ -1,0 +1,19 @@
+{
+  "name": "@nexora/bot-engine",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "bedrock-protocol": "3.62.0",
+    "mineflayer": "4.39.1",
+    "mineflayer-pathfinder": "2.4.5",
+    "ws": "8.18.3"
+  }
+}

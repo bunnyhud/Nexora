@@ -49,7 +49,9 @@ export class JavaAdapter {
           ...this.viewerOptions,
           onError: error => this.emit("error", { message: `3D viewer failed: ${error.message}` })
         });
-        this.emit("viewer_url", { url: this.viewerServer.url });
+        this.viewerServer.ready
+          .then(() => this.emit("viewer_url", { url: this.viewerServer.url }))
+          .catch(() => {});
       } catch (error) {
         this.emit("error", { message: `3D viewer could not start: ${error.message}` });
       }

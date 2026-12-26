@@ -152,8 +152,18 @@ export function createViewerServer(bot, {
     });
   });
 
-  httpServer.on("error", onError);
-  httpServer.listen(port, host);
+  let resolveReady;
+  let rejectReady;
+  const ready = new Promise((resolve, reject) => {
+    resolveReady = resolve;
+    rejectReady = reject;
+  });
+
+  httpServer.once("error", error => {
+    onError(error);
+    rejectReady(error);
+  });
+  httpServer.listen(port, host, resolveReady);
 
   const scheme = certFile && keyFile ? "https" : "http";
   const formattedHost = publicHost.includes(":") && !publicHost.startsWith("[")
@@ -163,6 +173,7 @@ export function createViewerServer(bot, {
 
   return {
     url,
+    ready,
     close() {
       for (const socket of sockets) socket.disconnect(true);
       io.close();

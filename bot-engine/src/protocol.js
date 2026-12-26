@@ -6,6 +6,8 @@ export const MESSAGE_TYPES = Object.freeze({
   CONTROL: "control",
   COMMAND: "command",
   CANCEL_TASK: "cancel_task",
+  PING: "ping",
+  PONG: "pong",
   CONNECTION_STATE: "connection_state",
   PLAYER_STATE: "player_state",
   CHAT: "chat",

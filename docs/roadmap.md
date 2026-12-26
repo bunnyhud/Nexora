@@ -7,7 +7,7 @@ Work is focused exclusively on Minecraft Java Edition and is organized into two 
 1. Android app shell, navigation and settings.
 2. Bot runtime protocol contract and local pairing.
 3. Java Edition adapter spike and version compatibility checks.
-5. Manual control command path and acknowledgement.
+4. Manual control command path and acknowledgement.
 6. Normalized player state: position, health, food, inventory and chat.
 7. Chunk/block/entity event pipeline.
 8. Java Edition authenticated 3D viewer and world-data pipeline.

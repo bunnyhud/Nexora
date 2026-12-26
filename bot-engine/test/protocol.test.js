@@ -16,7 +16,7 @@ test("rejects oversized messages", () => {
   assert.throws(() => parseMessage("x".repeat(16_385)), /too large/);
 });
 
-test("validates edition and connection settings", () => {
+test("validates Java Edition connection settings", () => {
   assert.deepEqual(validateConnect({
     edition: "java",
     host: "localhost",
@@ -31,7 +31,7 @@ test("validates edition and connection settings", () => {
   });
 });
 
-test("rejects unsupported editions and invalid ports", () => {
+test("rejects Bedrock and invalid ports", () => {
   assert.throws(() => validateConnect({
     edition: "unsupported",
     host: "localhost",

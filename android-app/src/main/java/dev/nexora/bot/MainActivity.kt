@@ -6,13 +6,10 @@ import android.os.Bundle
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
-import android.widget.AdapterView
-import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
-import android.widget.Spinner
 import android.widget.TextView
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -43,7 +40,6 @@ class MainActivity : Activity() {
     private lateinit var coordinateYInput: EditText
     private lateinit var coordinateZInput: EditText
     private lateinit var versionInput: EditText
-    private lateinit var editionSelector: Spinner
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -67,7 +63,7 @@ class MainActivity : Activity() {
         }, matchWidth(48))
 
         content.addView(TextView(this).apply {
-            text = "Minecraft control center  •  Java + Bedrock"
+            text = "Minecraft Java Edition control center"
             textSize = 13f
             setTextColor(mutedColor)
         }, matchWidth(28))
@@ -95,23 +91,11 @@ class MainActivity : Activity() {
         }
 
         connectionPanel.addView(sectionTitle("MINECRAFT SERVER"))
-        editionSelector = Spinner(this).apply {
-            adapter = ArrayAdapter(
-                this@MainActivity,
-                android.R.layout.simple_spinner_dropdown_item,
-                listOf("Java Edition", "Bedrock Edition")
-            )
-        }
-        connectionPanel.addView(editionSelector, matchWidth(44))
-        editionSelector.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
-                if (::serverPortInput.isInitialized) {
-                    serverPortInput.setText(if (position == 0) "25565" else "19132")
-                }
-            }
-
-            override fun onNothingSelected(parent: AdapterView<*>?) = Unit
-        }
+        connectionPanel.addView(TextView(this).apply {
+            text = "Режим: Minecraft Java Edition"
+            textSize = 13f
+            setTextColor(mutedColor)
+        }, matchWidth(36))
 
         serverHostInput = textInput("Server address").also {
             connectionPanel.addView(it, matchWidth(48))
@@ -134,12 +118,6 @@ class MainActivity : Activity() {
 
         connectionPanel.addView(actionButton("Подключить BOT ENGINE").apply {
             setOnClickListener { connectToEngine() }
-        }, matchWidth(48))
-        connectionPanel.addView(TextView(this).apply {
-            text = "Bedrock: авторизация и базовое состояние. Ручное движение и 3D-камера Bedrock ещё разрабатываются."
-            textSize = 11f
-            setTextColor(mutedColor)
-            setPadding(0, 8, 0, 8)
         }, matchWidth(48))
         connectionPanel.addView(actionButton("Отключить бота").apply {
             setOnClickListener {
@@ -221,8 +199,6 @@ class MainActivity : Activity() {
                 val z = coordinateZInput.text.toString().toDoubleOrNull()
                 if (x == null || y == null || z == null) {
                     updateStatus("Введи корректные X, Y и Z")
-                } else if (editionSelector.selectedItemPosition == 1) {
-                    updateStatus("Автономное движение Bedrock пока разрабатывается")
                 } else {
                     botConnection?.sendCommand(
                         JSONObject().put("name", "move_to").put("x", x).put("y", y).put("z", z)
@@ -302,9 +278,8 @@ class MainActivity : Activity() {
             return
         }
 
-        val edition = if (editionSelector.selectedItemPosition == 0) "java" else "bedrock"
         val settings = JSONObject()
-            .put("edition", edition)
+            .put("edition", "java")
             .put("host", host)
             .put("port", port)
             .put("username", username)
@@ -370,28 +345,16 @@ class MainActivity : Activity() {
     }
 
     private fun sendLook(yaw: Float, pitch: Float) {
-        if (editionSelector.selectedItemPosition == 1) {
-            updateStatus("Поворот камеры Bedrock пока разрабатывается")
-            return
-        }
         botConnection?.sendControl(JSONObject().put("lookYaw", yaw).put("lookPitch", pitch))
     }
 
     private fun sendCommand(name: String, vararg values: Pair<String, String>) {
-        if (editionSelector.selectedItemPosition == 1) {
-            updateStatus("Автономные команды Bedrock пока разрабатываются")
-            return
-        }
         val command = JSONObject().put("name", name)
         values.forEach { (key, value) -> command.put(key, value) }
         botConnection?.sendCommand(command)
     }
 
     private fun sendManualControl(control: String, pressed: Boolean) {
-        if (editionSelector.selectedItemPosition == 1) {
-            updateStatus("Ручное управление Bedrock пока разрабатывается")
-            return
-        }
         botConnection?.sendControl(JSONObject().put(control, pressed))
     }
 

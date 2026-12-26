@@ -63,7 +63,7 @@ export class BedrockAdapter {
     client.on("move_player", packet => {
       if (
         this.runtimeEntityId !== null &&
-        String(packet.runtime_entity_id) !== String(this.runtimeEntityId)
+        String(packet.runtime_id) !== String(this.runtimeEntityId)
       ) return;
 
       const position = packet.position;

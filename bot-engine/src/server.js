@@ -91,8 +91,8 @@ export function createBotServer({
         if (client !== pairedClient) return;
 
         if (message.type === MESSAGE_TYPES.CONNECT) {
-          disconnectActive();
           const settings = validateConnect(message.payload);
+          disconnectActive();
           adapter = settings.edition === "java"
             ? new JavaAdapter(emit, {
                 host,

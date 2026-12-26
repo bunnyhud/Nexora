@@ -99,8 +99,8 @@ export function validateControl(payload) {
 
   for (const key of LOOK_KEYS) {
     if (key in payload) {
-      const value = Number(payload[key]);
-      if (!Number.isFinite(value) || Math.abs(value) > 30) {
+      const value = payload[key];
+      if (typeof value !== "number" || !Number.isFinite(value) || Math.abs(value) > 30) {
         throw new Error(`Control '${key}' must be a finite number between -30 and 30`);
       }
       controls[key] = value;
@@ -127,8 +127,8 @@ export function validateCommand(payload) {
   }
 
   if (payload.name === "move_to") {
-    const coordinates = [payload.x, payload.y, payload.z].map(Number);
-    if (!coordinates.every(Number.isFinite) || coordinates.some(value => Math.abs(value) > 30_000_000)) {
+    const coordinates = [payload.x, payload.y, payload.z];
+    if (!coordinates.every(value => typeof value === "number" && Number.isFinite(value)) || coordinates.some(value => Math.abs(value) > 30_000_000)) {
       throw new Error("Coordinates are invalid");
     }
     return { name: "move_to", x: coordinates[0], y: coordinates[1], z: coordinates[2] };

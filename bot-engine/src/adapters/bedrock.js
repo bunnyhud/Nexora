@@ -142,13 +142,18 @@ export class BedrockAdapter {
     }
 
     this.client.queue("text", {
-      type: "chat",
       needs_translation: false,
+      category: "authored",
+      chat: "chat",
+      whisper: "whisper",
+      announcement: "announcement",
+      type: "chat",
       source_name: this.client.username,
-      xuid: "",
+      message: text,
+      xuid: "0",
       platform_chat_id: "",
-      filtered_message: "",
-      message: text
+      has_filtered_message: false,
+      filtered_message: ""
     });
   }
 

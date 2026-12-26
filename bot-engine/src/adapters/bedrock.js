@@ -131,6 +131,27 @@ export class BedrockAdapter {
     this.emit("player_state", { ...this.playerState });
   }
 
+  sendChat(message) {
+    if (!this.client || !this.connected) {
+      throw new Error("Bedrock bot is not in the world");
+    }
+
+    const text = String(message).trim();
+    if (!text || text.length > 256) {
+      throw new Error("Chat message must contain 1 to 256 characters");
+    }
+
+    this.client.queue("text", {
+      type: "chat",
+      needs_translation: false,
+      source_name: this.client.username,
+      xuid: "",
+      platform_chat_id: "",
+      filtered_message: "",
+      message: text
+    });
+  }
+
   setControls() {
     throw new Error("Bedrock manual movement is not implemented yet");
   }

@@ -93,7 +93,14 @@ export function createBotServer({
           disconnectActive();
           const settings = validateConnect(message.payload);
           adapter = settings.edition === "java"
-            ? new JavaAdapter(emit)
+            ? new JavaAdapter(emit, {
+                host,
+                port: Number(process.env.NEXORA_VIEWER_PORT ?? 3007),
+                token,
+                publicHost: process.env.NEXORA_PUBLIC_HOST ?? (host === "0.0.0.0" ? "" : host),
+                certFile,
+                keyFile
+              })
             : new BedrockAdapter(emit);
           await adapter.connect(settings);
           return;

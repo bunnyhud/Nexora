@@ -34,7 +34,8 @@ export function createViewerServer(bot, {
   publicHost = host,
   certFile,
   keyFile,
-  viewDistance = 6
+  viewDistance = 6,
+  onError = () => {}
 }) {
   if (!token || token.length < 24) {
     throw new Error("Viewer token must contain at least 24 characters");
@@ -133,6 +134,7 @@ export function createViewerServer(bot, {
 
     bot.on("move", updatePosition);
     worldView.listenToBot(bot);
+    updatePosition();
 
     socket.on("disconnect", () => {
       bot.removeListener("move", updatePosition);
@@ -141,6 +143,7 @@ export function createViewerServer(bot, {
     });
   });
 
+  httpServer.on("error", onError);
   httpServer.listen(port, host);
 
   const scheme = certFile && keyFile ? "https" : "http";
@@ -154,7 +157,6 @@ export function createViewerServer(bot, {
     close() {
       for (const socket of sockets) socket.disconnect(true);
       io.close();
-      httpServer.close();
     }
   };
 }
